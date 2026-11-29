@@ -59,14 +59,14 @@ class _AjustesScreenState extends State<AjustesScreen> {
         ListenableBuilder(
           listenable: mirada,
           builder: (context, _) =>
-              _SeccionMirada(alElegirCamara: () => _elegirCamara(context)),
+              _SeccionMirada(alElegirCamara: (m) => _elegirCamara(context, m)),
         ),
       ],
     );
   }
 
   /// Antes de encender la cámara, aviso de privacidad (una vez).
-  Future<void> _elegirCamara(BuildContext context) async {
+  Future<void> _elegirCamara(BuildContext context, MotorCamara motor) async {
     if (!mirada.privacidadAceptada) {
       final acepta = await showDialog<bool>(
         context: context,
@@ -74,9 +74,10 @@ class _AjustesScreenState extends State<AjustesScreen> {
           title: const Text('Uso de la cámara'),
           content: const Text(
             'Para estimar hacia dónde miras, la app usa la cámara con '
-            'WebGazer.js. El vídeo se procesa solo en este navegador: no se '
-            'graba, no se guarda y no sale del dispositivo. Puedes '
-            'desactivarlo cuando quieras desde Ajustes.',
+            'WebGazer.js o MediaPipe, según la opción elegida. El vídeo se '
+            'procesa solo en este navegador: no se graba, no se guarda y no '
+            'sale del dispositivo. Puedes desactivarlo cuando quieras desde '
+            'Ajustes.',
           ),
           actionsOverflowButtonSpacing: AppSizes.separacion,
           actions: [
@@ -94,7 +95,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
       if (acepta != true) return;
       mirada.privacidadAceptada = true;
     }
-    await mirada.usarFuente(FuenteMirada.camara);
+    await mirada.usarCamara(motor);
   }
 }
 
@@ -102,11 +103,11 @@ class _AjustesScreenState extends State<AjustesScreen> {
 class _SeccionMirada extends StatelessWidget {
   const _SeccionMirada({required this.alElegirCamara});
 
-  final VoidCallback alElegirCamara;
+  final ValueChanged<MotorCamara> alElegirCamara;
 
-  static const _fuentes = {
+  static final _fuentes = {
     'raton': 'Ratón con temblor simulado (pruebas)',
-    'camara': 'Cámara (WebGazer)',
+    for (final m in MotorCamara.values) m.name: m.nombre,
   };
 
   @override
@@ -147,12 +148,13 @@ class _SeccionMirada extends StatelessWidget {
           _GrupoOpciones(
             opciones: _fuentes,
             // Mientras carga ya se ve marcada la que se ha elegido.
-            valor: mirada.esperandoCamara
-                ? FuenteMirada.camara.name
-                : mirada.fuente.name,
-            alCambiar: (v) => v == 'camara'
-                ? alElegirCamara()
-                : mirada.usarFuente(FuenteMirada.raton),
+            valor:
+                mirada.esperandoCamara || mirada.fuente == FuenteMirada.camara
+                ? mirada.motor.name
+                : 'raton',
+            alCambiar: (v) => v == 'raton'
+                ? mirada.usarFuente(FuenteMirada.raton)
+                : alElegirCamara(MotorCamara.values.byName(v)),
           ),
           if (mirada.esperandoCamara) ...[
             const SizedBox(height: AppSizes.separacion),

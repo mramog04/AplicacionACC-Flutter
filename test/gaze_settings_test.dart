@@ -114,4 +114,50 @@ void main() {
     expect(camara.arranques, 1);
     expect(ajustes.fuente, FuenteMirada.camara);
   });
+
+  test(
+    'Cambiar de motor apaga la otra cámara y olvida la calibración',
+    () async {
+      final mediapipe = CamaraSimulada()..permiso.complete();
+      camara.permiso.complete();
+      ajustes = GazeSettings(
+        disponible: true,
+        camara: camara,
+        camaraMediaPipe: mediapipe,
+      );
+      await ajustes.activar(true);
+      await ajustes.usarCamara(MotorCamara.webgazer);
+      expect(camara.encendida, isTrue);
+      ajustes.distanciaCalibrada = 60;
+
+      await ajustes.usarCamara(MotorCamara.mediapipe);
+      expect(camara.encendida, isFalse);
+      expect(mediapipe.encendida, isTrue);
+      expect(ajustes.fuente, FuenteMirada.camara);
+      expect(ajustes.motor, MotorCamara.mediapipe);
+      expect(ajustes.distanciaCalibrada, isNull);
+
+      await ajustes.activar(false);
+      expect(mediapipe.encendida, isFalse);
+    },
+  );
+
+  test('Si cambia el motor mientras se espera el permiso, la primera cámara '
+      'no se queda encendida', () async {
+    final mediapipe = CamaraSimulada()..permiso.complete();
+    ajustes = GazeSettings(
+      disponible: true,
+      camara: camara,
+      camaraMediaPipe: mediapipe,
+    );
+    await ajustes.activar(true);
+    final pedida = ajustes.usarCamara(MotorCamara.webgazer);
+    await Future<void>.delayed(Duration.zero);
+    await ajustes.usarCamara(MotorCamara.mediapipe);
+    camara.permiso.complete(); // el permiso de la primera llega tarde
+    await pedida;
+    expect(camara.encendida, isFalse);
+    expect(mediapipe.encendida, isTrue);
+    expect(ajustes.motor, MotorCamara.mediapipe);
+  });
 }
