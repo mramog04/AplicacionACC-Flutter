@@ -8,6 +8,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lista_compra/data/almacen.dart';
 import 'package:lista_compra/router.dart';
 
 import 'helpers.dart';
@@ -159,7 +160,30 @@ void main() {
     await tocar(tester, 'Sí, borrar');
     expect(await nodo(tester, 'Mis listas'), isSemantics(isHeader: true));
     expect(find.bySemanticsLabel(RegExp(r'^Cena del sábado\n')), findsNothing);
-    await nodo(tester, 'Hecho: Lista «Cena del sábado» borrada.');
+    // Aviso fijo con «Deshacer»: la lista vuelve a su sitio.
+    await nodo(tester, 'Lista «Cena del sábado» borrada.');
+    await tocar(tester, 'Deshacer');
+    await nodo(tester, 'Hecho: Lista «Cena del sábado» recuperada.');
+    expect(
+      find.bySemanticsLabel('Lista «Cena del sábado» borrada.'),
+      findsNothing,
+    );
+    expect(almacen.listas.map((l) => l.nombre), [
+      'Compra semanal',
+      'Cena del sábado',
+    ]);
+  });
+
+  testWidgets('El aviso de lista borrada se quita con el siguiente cambio', (
+    tester,
+  ) async {
+    await arrancar(tester, ruta: Rutas.lista('2'));
+    await tocar(tester, 'Borrar lista');
+    await tocar(tester, 'Sí, borrar');
+    await nodo(tester, 'Lista «Cena del sábado» borrada.');
+    almacen.crearLista('Otra');
+    await asentar(tester);
+    expect(find.bySemanticsLabel('Deshacer'), findsNothing);
   });
 
   testWidgets('Lista vacía: «Terminar lista» deshabilitado y explicado', (

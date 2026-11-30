@@ -2,9 +2,11 @@
 // permiso, permiso tardío tras cambiar de idea, y fallo con motivo.
 
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lista_compra/gaze/gaze_correction.dart';
 import 'package:lista_compra/gaze/gaze_settings.dart';
 import 'package:lista_compra/gaze/gaze_source.dart';
 
@@ -142,6 +144,71 @@ void main() {
     expect(ajustes.controlador.pausado, isFalse);
     expect(pausable.pausada, isFalse);
   });
+
+  group('Calibración guardada en el navegador', () {
+    late AlmacenEnMemoria guardado;
+    late CamaraCalibrable cam;
+
+    Future<GazeSettings> conCamara(Size pantalla) async {
+      cam = CamaraCalibrable()..permiso.complete();
+      final a = GazeSettings(disponible: true, camara: cam, almacen: guardado)
+        ..pantalla = pantalla;
+      await a.activar(true);
+      await a.usarFuente(FuenteMirada.camara);
+      addTearDown(() => a.activar(false));
+      return a;
+    }
+
+    setUp(() => guardado = AlmacenEnMemoria());
+
+    test('Se guarda al calibrar y se recupera con el mismo tamaño', () async {
+      final a = await conCamara(const Size(1536, 864));
+      expect(a.hayCalibracionGuardada, isFalse);
+      cam.modelo = '{"modelo":1}';
+      a
+        ..correccion = const CorreccionMirada(ax: 1.2, bx: -30, ay: 1.1, by: 5)
+        ..distanciaCalibrada = 60
+        ..gestos.detector.umbral = 0.15
+        ..guardarCalibracion();
+      expect(a.hayCalibracionGuardada, isTrue);
+
+      // Otra sesión: se recupera todo.
+      final b = await conCamara(const Size(1536, 864));
+      expect(b.calibracionRecuperada, isTrue);
+      expect(cam.modelo, '{"modelo":1}');
+      expect(b.correccion.valores, [1.2, -30, 1.1, 5]);
+      expect(b.distanciaCalibrada, 60);
+      expect(b.gestos.detector.umbral, 0.15);
+    });
+
+    test('Con otro tamaño de ventana no se usa', () async {
+      final a = await conCamara(const Size(1536, 864));
+      cam.modelo = 'm';
+      a.guardarCalibracion();
+      final b = await conCamara(const Size(1280, 720));
+      expect(b.calibracionRecuperada, isFalse);
+      expect(cam.modelo, isNull);
+      expect(b.correccion.valores, CorreccionMirada.identidad.valores);
+    });
+
+    test('Sin calibración no se guarda nada, y se puede olvidar', () async {
+      final a = await conCamara(const Size(800, 600));
+      a.guardarCalibracion(); // la cámara aún no tiene modelo
+      expect(a.hayCalibracionGuardada, isFalse);
+      cam.modelo = 'm';
+      a.guardarCalibracion();
+      expect(a.hayCalibracionGuardada, isTrue);
+      a.olvidarCalibracion();
+      expect(a.hayCalibracionGuardada, isFalse);
+      expect(guardado.datos, isEmpty);
+    });
+
+    test('Un guardado dañado se ignora', () async {
+      guardado.datos['lista_compra.mirada.calibracion'] = '{no es json';
+      final b = await conCamara(const Size(800, 600));
+      expect(b.calibracionRecuperada, isFalse);
+    });
+  });
 }
 
 class CamaraPausable extends CamaraSimulada implements FuentePausable {
@@ -149,4 +216,25 @@ class CamaraPausable extends CamaraSimulada implements FuentePausable {
 
   @override
   void pausar(bool pausada) => this.pausada = pausada;
+}
+
+class AlmacenEnMemoria extends AlmacenClaveValor {
+  final datos = <String, String>{};
+  @override
+  String? leer(String clave) => datos[clave];
+  @override
+  void guardar(String clave, String valor) => datos[clave] = valor;
+  @override
+  void borrar(String clave) => datos.remove(clave);
+}
+
+class CamaraCalibrable extends CamaraSimulada implements FuenteCalibrable {
+  String? modelo;
+  @override
+  String? exportarCalibracion() => modelo;
+  @override
+  bool importarCalibracion(String datos) {
+    modelo = datos;
+    return true;
+  }
 }

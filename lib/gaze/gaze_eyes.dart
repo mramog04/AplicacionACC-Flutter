@@ -2,7 +2,10 @@ import 'gaze_config.dart';
 
 /// Cómo se pulsan los botones con la mirada.
 enum ModoMirada {
-  mirar('Mirar', 'Se pulsa el botón que miras durante 1,5 segundos.'),
+  mirar(
+    'Mirar',
+    'Se pulsa el botón que miras durante el tiempo elegido más abajo.',
+  ),
   pausaOjos(
     'Mirar, con pausa',
     'Cierra los ojos casi un segundo, hasta oír el pitido, para poder mirar '

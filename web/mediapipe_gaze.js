@@ -477,6 +477,45 @@
       arrancando = null;
       apagar();
     },
+    // Calibración como texto, para guardarla en el navegador (localStorage):
+    // solo el modelo (unos números), nada de imagen.
+    exportCalibration() {
+      if (!modelo) return null;
+      return JSON.stringify({
+        v: 1,
+        media: Array.from(modelo.media),
+        escala: Array.from(modelo.escala),
+        wx: Array.from(modelo.wx),
+        wy: Array.from(modelo.wy),
+        bx: modelo.bx,
+        by: modelo.by,
+      });
+    },
+    importCalibration(texto) {
+      try {
+        const d = JSON.parse(texto);
+        const n = PUNTOS.length * 3 + 3;
+        const ok = (a) => Array.isArray(a) && a.length === n &&
+          a.every((x) => Number.isFinite(x));
+        if (d.v !== 1 || !ok(d.media) || !ok(d.escala) || !ok(d.wx) ||
+          !ok(d.wy) || !Number.isFinite(d.bx) || !Number.isFinite(d.by)) {
+          return false;
+        }
+        modelo = {
+          media: Float64Array.from(d.media),
+          escala: Float64Array.from(d.escala),
+          wx: Float64Array.from(d.wx),
+          wy: Float64Array.from(d.wy),
+          bx: d.bx,
+          by: d.by,
+        };
+        filtroX = filtroUnEuro();
+        filtroY = filtroUnEuro();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
     clearCalibration() {
       clearTimeout(entrenoPendiente);
       entrenoPendiente = 0;

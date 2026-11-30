@@ -20,6 +20,8 @@ extension type _MediaPipe._(JSObject _) implements JSObject {
   external JSPromise<JSAny?> start(JSFunction escuchador);
   external void stop();
   external void pause(bool pausada);
+  external String? exportCalibration();
+  external bool importCalibration(String datos);
   external void clearCalibration();
   external void recordCalibration(double x, double y);
   external JSNumber? get eyeSeparationPx;
@@ -29,7 +31,8 @@ extension type _MediaPipe._(JSObject _) implements JSObject {
 /// Mirada estimada con la cámara web: MediaPipe localiza la cara y los iris y
 /// una regresión, entrenada con la calibración, da el punto de la pantalla
 /// (idea de EyeTrax). Todo se procesa en el navegador.
-class MediaPipeGazeSource implements GazeSource, FuentePausable {
+class MediaPipeGazeSource
+    implements GazeSource, FuentePausable, FuenteCalibrable {
   final _controlador = StreamController<Offset>.broadcast();
   final _ojos = StreamController<double?>.broadcast();
   bool _iniciada = false;
@@ -118,6 +121,13 @@ class MediaPipeGazeSource implements GazeSource, FuentePausable {
   /// Deja de procesar la imagen (la cámara sigue encendida).
   @override
   void pausar(bool pausada) => _mp?.pause(pausada);
+
+  @override
+  String? exportarCalibracion() => _iniciada ? _mp?.exportCalibration() : null;
+
+  @override
+  bool importarCalibracion(String datos) =>
+      _iniciada && (_mp?.importCalibration(datos) ?? false);
 
   @override
   void empezarCalibracion() => _mp?.clearCalibration();

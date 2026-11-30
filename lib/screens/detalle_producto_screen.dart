@@ -10,9 +10,15 @@ import '../router.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
 import '../widgets/controles.dart';
+import '../widgets/imagen_producto.dart';
 import '../widgets/pantalla_base.dart';
 
 /// 6. Detalle de producto: información y selector de unidades.
+///
+/// Arriba, la ilustración y los datos en dos columnas (en una tabla con las
+/// etiquetas alineadas); debajo, separado por una línea, el selector de
+/// unidades centrado. Con el modo mirada, «−» y «+» son grandes y quedan
+/// lejos entre sí y de los demás botones.
 ///
 /// - Si el producto no está en la lista: «Añadir a la lista».
 /// - Si ya está: muestra sus unidades actuales y «Guardar unidades».
@@ -37,6 +43,11 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
     widget.idProducto,
   );
   late int _unidades = _linea?.unidades ?? 1;
+
+  /// Sin el modo mirada, «−» y «+» algo mayores que el mínimo y separados
+  /// del valor, para no pulsar uno por otro.
+  static const double _ladoUnidades = 56;
+  static const double _separacionUnidades = 32;
 
   bool get _enLista => _linea != null;
 
@@ -102,12 +113,32 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
           ),
           const SizedBox(height: AppSizes.margen),
         ],
-        _Dato(etiqueta: 'Marca', valor: producto.marca),
-        _Dato(etiqueta: 'Formato', valor: producto.formato),
-        _Dato(etiqueta: 'Precio', valor: formatearPrecio(producto.precio)),
-        _Dato(etiqueta: 'Descripción', valor: producto.descripcion),
-        const SizedBox(height: AppSizes.margen),
-        const Subtitulo('Unidades'),
+        // Escucha el modo mirada: cambia la disposición (ver _Cabecera).
+        ListenableBuilder(
+          listenable: mirada,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Cabecera(producto: producto, mirada: mirada.activo),
+              // Línea entre los datos y las unidades. Con el modo mirada en
+              // una pantalla estrecha se quita: cada píxel de alto cuenta para
+              // que no haga falta la columna «Subir»/«Bajar», que le quita
+              // ancho a «−» y «+».
+              if (mirada.activo && MediaQuery.sizeOf(context).width < 600)
+                const SizedBox(height: AppSizes.margen)
+              else ...[
+                const SizedBox(height: AppSizes.margen),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: AppColors.bordeSuave,
+                ),
+                const SizedBox(height: AppSizes.margen),
+              ],
+            ],
+          ),
+        ),
+        const Center(child: Subtitulo('Unidades')),
         const SizedBox(height: AppSizes.separacion),
         // Con el modo mirada: centrado, botones más grandes y tan separados
         // como permita el ancho.
@@ -115,7 +146,15 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
           listenable: mirada,
           builder: (context, _) => LayoutBuilder(
             builder: (context, zona) {
-              if (!mirada.activo) return _selector();
+              if (!mirada.activo) {
+                return Center(
+                  child: _selector(
+                    lado: _ladoUnidades,
+                    separacion: _separacionUnidades,
+                    centrado: true,
+                  ),
+                );
+              }
               final lado = zona.maxWidth >= 600
                   ? GazeConfig.ladoUnidadesMirada
                   : GazeConfig.ladoMinimoMirada;
@@ -136,7 +175,11 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
         if (_unidades == 1) ...[
           const SizedBox(height: 4),
           // Explica con texto por qué «−» está deshabilitado.
-          Text('Mínimo: 1 unidad.', style: textos.bodySmall),
+          Text(
+            'Mínimo: 1 unidad.',
+            style: textos.bodySmall,
+            textAlign: TextAlign.center,
+          ),
         ],
         const SizedBox(height: AppSizes.separacion),
         // Región viva: al pulsar «−»/«+» el lector anuncia las unidades y
@@ -147,6 +190,7 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
           child: Text(
             'Subtotal (${contarUnidades(_unidades)}): $subtotal',
             style: textos.bodyLarge,
+            textAlign: TextAlign.center,
           ),
         ),
       ],
@@ -162,17 +206,140 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
   }
 }
 
-/// Dato «etiqueta: valor». MergeSemantics hace que se lean juntos como un
-/// solo elemento («Marca, Granja del Valle»).
-class _Dato extends StatelessWidget {
-  const _Dato({required this.etiqueta, required this.valor});
+/// Ilustración y datos del producto, en dos columnas si hay ancho.
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.producto, required this.mirada});
 
-  final String etiqueta;
-  final String valor;
+  final Producto producto;
+
+  /// Modo mirada activo.
+  final bool mirada;
+
+  @override
+  Widget build(BuildContext context) {
+    final datos = [
+      ('Marca', producto.marca, false),
+      ('Formato', producto.formato, false),
+      ('Precio', formatearPrecio(producto.precio), true),
+    ];
+    final descripcion = ('Descripción', producto.descripcion, false);
+    final textoGrande = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    return LayoutBuilder(
+      builder: (context, zona) {
+        final ancho = zona.maxWidth;
+        // Pantalla ancha: imagen grande y todos los datos a su lado.
+        if (ancho >= 600 && !textoGrande) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ImagenProducto(
+                imagen: producto.imagen,
+                lado: ancho >= 900 ? 200 : 160,
+              ),
+              const SizedBox(width: 48),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: _TablaDatos([...datos, descripcion]),
+                ),
+              ),
+            ],
+          );
+        }
+        // Estrecha: imagen y datos cortos arriba; la descripción, debajo a
+        // todo el ancho. Con el texto muy grande o muy poco ancho (modo
+        // mirada en un móvil), cada dato en dos líneas (etiqueta encima) y
+        // la imagen encima.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Junto a la imagen, la tabla necesita unos 380 px; con el modo
+            // mirada, en una pantalla estrecha se apila (ver más abajo).
+            if (textoGrande || ancho < 380 || mirada) ...[
+              // Con el modo mirada y poco ancho no se pone: alargaría la
+              // pantalla y saldría la columna «Subir»/«Bajar», que deja sin
+              // sitio a «−» y «+».
+              if (!mirada) ...[
+                Center(
+                  child: ImagenProducto(imagen: producto.imagen, lado: 120),
+                ),
+                const SizedBox(height: AppSizes.margen),
+              ],
+              for (final d in [...datos, descripcion]) _Dato(d),
+            ] else ...[
+              Row(
+                children: [
+                  ImagenProducto(imagen: producto.imagen, lado: 120),
+                  const SizedBox(width: AppSizes.margen),
+                  Expanded(child: _TablaDatos(datos)),
+                ],
+              ),
+              const SizedBox(height: AppSizes.margen),
+              _Dato(descripcion),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Datos en dos columnas: etiquetas alineadas a la derecha y valores a la
+/// izquierda. Cada fila se lee junta («Marca, Olivar del Sur»).
+class _TablaDatos extends StatelessWidget {
+  const _TablaDatos(this.filas);
+
+  final List<(String, String, bool)> filas;
 
   @override
   Widget build(BuildContext context) {
     final textos = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (etiqueta, valor, destacado) in filas)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: MergeSemantics(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  SizedBox(
+                    width: 104,
+                    child: Text(
+                      etiqueta,
+                      style: textos.bodySmall,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                  const SizedBox(width: AppSizes.margen),
+                  Expanded(
+                    child: Text(
+                      valor,
+                      style: destacado ? textos.titleLarge : textos.bodyLarge,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Dato «etiqueta: valor», con la etiqueta encima. MergeSemantics hace que
+/// se lean juntos como un solo elemento («Marca, Granja del Valle»).
+class _Dato extends StatelessWidget {
+  const _Dato(this.dato);
+
+  final (String, String, bool) dato;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    final (etiqueta, valor, destacado) = dato;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.separacion),
       child: MergeSemantics(
@@ -180,7 +347,10 @@ class _Dato extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(etiqueta, style: textos.bodySmall),
-            Text(valor, style: textos.bodyLarge),
+            Text(
+              valor,
+              style: destacado ? textos.titleLarge : textos.bodyLarge,
+            ),
           ],
         ),
       ),

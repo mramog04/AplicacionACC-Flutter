@@ -327,7 +327,14 @@ void main() {
       tester.view.physicalSize = Size(ancho, 900);
       await asentar(tester);
       final antes = tester.getRect(find.bySemanticsLabel('Disminuir unidades'));
-      expect(antes.left, 16, reason: 'sin el modo, a la izquierda');
+      final masAntes = tester.getRect(
+        find.bySemanticsLabel('Aumentar unidades'),
+      );
+      expect(
+        (antes.center.dx + masAntes.center.dx) / 2,
+        closeTo(ancho / 2, 1),
+        reason: 'también sin el modo, centrados',
+      );
       await activarMirada(tester);
       final menos = tester.getRect(
         await mostrar(tester, find.bySemanticsLabel('Disminuir unidades')),

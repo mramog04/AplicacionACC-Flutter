@@ -16,8 +16,13 @@ abstract final class GazeConfig {
   /// del dwell se congela (no avanza mirando a otro sitio).
   static const Duration tiempoGracia = Duration(milliseconds: 400);
 
-  /// Tiempo mirando un control bloqueado para activarlo.
+  /// Tiempo mirando un control bloqueado para activarlo (por defecto; se
+  /// ajusta en Ajustes entre [dwellMinimo] y [dwellMaximo], de [pasoDwell]
+  /// en [pasoDwell]).
   static const Duration dwell = Duration(milliseconds: 1500);
+  static const Duration dwellMinimo = Duration(milliseconds: 1000);
+  static const Duration dwellMaximo = Duration(milliseconds: 3000);
+  static const Duration pasoDwell = Duration(milliseconds: 500);
 
   /// Mirada estable (añadido a la especificación). Sin esto, al saltar con
   /// la vista de un control a otro, la media móvil «barre» los controles

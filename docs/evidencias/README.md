@@ -19,6 +19,7 @@
 | `test/semantica_test.dart` | Regiones vivas cuando la plataforma no admite anuncios, que el foco no se mueve, un único h1 que nombra la ruta, el selector de unidades ajustable, el orden de lectura y que los iconos decorativos no generan nodos. |
 | `test/widget_test.dart` | El recorrido original por las 7 pantallas, al 100 % y 200 %, y el tamaño mínimo de 48 × 48. |
 | `test/gaze_*_test.dart` | El control por mirada con muestras simuladas, sin cámara (ver (e)). |
+| `test/mejoras_test.dart` | Ilustraciones de producto (en la ficha, la lista y la búsqueda, sin nodo para el lector), ficha en dos columnas, secciones de la búsqueda (filtran, se combinan con el texto, se anuncian como seleccionadas y se quitan), tiempo de mirada ajustable y separación de −/+ con la mirada. |
 
 ## Lo que NO está verificado aquí
 

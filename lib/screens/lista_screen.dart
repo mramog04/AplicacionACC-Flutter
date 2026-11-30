@@ -10,6 +10,7 @@ import '../router.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
 import '../widgets/controles.dart';
+import '../widgets/imagen_producto.dart';
 import '../widgets/pantalla_base.dart';
 
 /// 4. Lista: título, total y productos.
@@ -38,8 +39,8 @@ class _ListaScreenState extends State<ListaScreen> {
     final confirmado = await confirmarBorrado(context, lista);
     if (confirmado != true || !mounted) return;
     setState(() => _borrada = lista);
+    // El aviso, con «Deshacer», lo muestra Mis listas.
     almacen.borrarLista(lista.id);
-    mostrarAviso(context, 'Lista «${lista.nombre}» borrada.');
     context.go(Rutas.misListas);
   }
 
@@ -128,6 +129,7 @@ class _ListaScreenState extends State<ListaScreen> {
         for (final linea in lista.lineas)
           BotonFila(
             titulo: linea.producto.nombre,
+            imagen: linea.producto.imagen,
             subtitulo:
                 '${linea.unidades} × ${formatearPrecio(linea.producto.precio)}',
             extra: formatearPrecio(linea.subtotal),
@@ -247,6 +249,17 @@ class _CasillaProducto extends StatelessWidget implements ControlDeMirada {
           value: linea.marcada,
           onChanged: (v) => alCambiar(v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
+          // Decorativa, a la derecha: la casilla sigue siendo lo primero.
+          // Se quita si no deja sitio al texto (texto muy grande o pantalla
+          // estrecha).
+          secondary:
+              MediaQuery.textScalerOf(context).scale(1) >= 2 ||
+                  MediaQuery.sizeOf(context).width < 480
+              ? null
+              : ImagenProducto(
+                  imagen: linea.producto.imagen,
+                  lado: BotonFila.ladoImagen,
+                ),
           title: Text(
             linea.producto.nombre,
             style: TextStyle(decoration: tachado),

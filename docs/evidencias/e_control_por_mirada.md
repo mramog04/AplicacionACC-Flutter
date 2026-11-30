@@ -36,7 +36,8 @@ Se probaron otras dos opciones y se descartaron:
 | `radioEntrada` | 100 px | Distancia máxima al rectángulo de un control para bloquearlo (el más cercano) |
 | `radioSalida` | 200 px | Una vez bloqueado, solo se suelta si la mirada se aleja más de esto… |
 | `tiempoGracia` | 400 ms | …durante más de este tiempo (histéresis). Mientras dura, el dwell se congela |
-| `dwell` | 1500 ms | Tiempo con el control bloqueado para activarlo. El progreso se reinicia al soltar o cambiar de control |
+| `dwell` | 1500 ms | Tiempo con el control bloqueado para activarlo (por defecto). El progreso se reinicia al soltar o cambiar de control |
+| `dwellMinimo` / `dwellMaximo` / `pasoDwell` | 1 / 3 / 0,5 s | Límites y paso del tiempo ajustable en Ajustes |
 | `repetirSinSoltar` | `false` | Tras activar, no se repite hasta soltar el control |
 | `ruidoRatonPorDefecto` | 30 px | Temblor simulado de la fuente de ratón (ajustable de 0 a 150 en Ajustes) |
 | `ladoMinimoMirada` / `separacionMirada` | 88 / 72 px | Con el modo activo, tamaño mínimo de cada control y hueco entre vecinos (filas, casillas, −/+, barra inferior y diálogo) |
@@ -71,7 +72,7 @@ Se probaron otras dos opciones y se descartaron:
 9. **Distancia a la cámara.** Se estima con la separación entre los ojos (malla de MediaPipe) y se avisa si no está entre 50 y 70 cm. Es **aproximada**: supone una cámara de 65° y una separación media de 9 cm. Comprobada con puntos de cara simulados, no con una cara real. También se recuerda la distancia a la que se calibró.
 
 10. **Tres modos de pulsar** (*Ajustes → Cómo se pulsan los botones*; los dos últimos necesitan la cámara):
-    - **Mirar:** permanencia de 1,5 s.
+    - **Mirar:** permanencia de 1,5 s por defecto, ajustable (ver punto 13).
     - **Mirar, con pausa:** ojos cerrados 0,8 s (`tiempoPausaOjos`) desactivan las pulsaciones y, repetido, las reactivan. Suena un pitido (grave al pausar, agudo al reanudar) porque con los ojos cerrados no se ve la pantalla, y aparece un aviso que también se anuncia.
     - **Doble parpadeo:** mirar no pulsa; dos parpadeos de hasta 0,45 s separados 0,6 s como mucho pulsan el botón que se miraba al empezar.
 
@@ -83,6 +84,10 @@ Se probaron otras dos opciones y se descartaron:
     - **Problema:** al cambiar de ventana o de pestaña, la cámara seguía viendo los ojos y la mirada podía pulsar botones de la app sin querer.
     - **Solución:** si la página pierde el foco (otra ventana, otra pestaña, minimizar), no se activa nada, no cuentan los gestos de los ojos y la cámara deja de procesar la imagen. Sigue encendida para volver al instante. Si la app sigue a la vista, aparece el aviso «Mirada en pausa: la página no está activa. Haz clic en ella para seguir», que también se anuncia. Al volver se empieza de cero: el dwell y los gestos a medias no siguen. **Comprobado con mirada simulada.**
 
+13. **Tiempo de mirada ajustable** (*Ajustes → Tiempo mirando para pulsar*), de 1 a 3 s en pasos de 0,5 s. Cada persona necesita un ritmo distinto: menos tiempo es más rápido pero pulsa más sin querer. Se cambia con dos botones, «Menos tiempo» y «Más tiempo», y no con un deslizador, para poder hacerlo también con la mirada. El valor se anuncia al cambiar. **Comprobado con pruebas automáticas.**
+
+14. **La calibración se recuerda.** Al terminar una calibración que ha salido bien, se guarda en el navegador. La próxima vez que se enciende la cámara se recupera si la ventana tiene el mismo tamaño, y Ajustes lo indica. **Comprobado con pruebas automáticas** (guardar, recuperar, otro tamaño, datos dañados, olvidarla) y en el navegador la parte de exportar e importar el modelo; **con cámara real, pendiente.**
+
 Son constantes o código aislado en `gaze_controller.dart` y tienen su prueba en `test/gaze_controller_test.dart`.
 
 ## Accesibilidad y seguridad
@@ -91,7 +96,8 @@ Son constantes o código aislado en `gaze_controller.dart` y tienen su prueba en
 - **Feedback visual sin depender solo del color.** El control bloqueado muestra un borde grueso (5 px, #0B4F9C) y una barra de progreso del dwell. Por defecto **no se dibuja ningún punto de mirada**; se puede activar un puntero rojo en Ajustes («Mostrar puntero de mirada»), que no recibe toques ni lo lee el lector.
 - **Activar por mirada equivale a tocar.** `GazeTarget` llama a la misma función que `onPressed` y anuncia «Activado con la mirada: …» al lector de pantalla.
 - **Privacidad.** Antes de encender la cámara aparece un diálogo que explica que el vídeo se procesa en el navegador, que no se graba, no se guarda y no sale del dispositivo. Además:
-  - no se guarda nada entre sesiones ni se muestra el vídeo;
+  - no se muestra el vídeo y de él no se guarda nada;
+  - solo se guarda la calibración, en el `localStorage` de este navegador (unos números: el modelo de la regresión, la corrección de bordes, el umbral de ojos cerrados y la distancia). Se puede borrar con «Olvidar calibración guardada»;
   - al desactivar el modo, la cámara se apaga;
   - sin el foco de la página no se procesa la imagen;
   - solo se aprende de los clics de calibración, no de los movimientos del ratón.
@@ -110,7 +116,7 @@ Son constantes o código aislado en `gaze_controller.dart` y tienen su prueba en
 - **Precisión limitada de la cámara.** Depende de la luz, la postura y la calibración. **No está medida**; por eso los controles son grandes y están separados.
 - **«Subir»/«Bajar» no se repiten solos:** para repetir hay que apartar la vista y volver. En pantallas estrechas el carril quita ancho al contenido.
 - **No se puede escribir con la mirada.** «Nueva lista» necesita un nombre, así que el recorrido 1 no se completa solo con la mirada.
-- **La calibración no se guarda:** se pierde al recargar o cambiar el tamaño de la ventana.
+- **La calibración guardada solo vale para el mismo tamaño de ventana.** Si cambia (otra pantalla, salir de pantalla completa…), no se usa y hay que calibrar otra vez. Tampoco detecta si cambian la postura o la luz: para eso está el reajuste con Ctrl + clic o calibrar de nuevo.
 - **Licencias.** MediaPipe (`@mediapipe/tasks-vision` 1.2.3) es Apache-2.0; el método viene de EyeTrax (MIT), citado en `web/mediapipe_gaze.js`.
 - **Descargas.** Con el modo apagado no se descarga nada. Al encender la cámara se descargan MediaPipe de jsDelivr (unos 15 MB, casi todo WebAssembly) y el modelo facial de Google (unos 3,6 MB). Al cargarse con `import()`, no se puede comprobar su integridad con SRI.
 - **Sin el foco, la cámara sigue encendida** (no procesa la imagen) para volver al instante. Se apaga desactivando el modo.
@@ -124,7 +130,7 @@ cd build/web && python3 -m http.server 8765    # o: flutter run -d chrome
 ```
 
 1. *Ajustes → Control por mirada (experimental)*: actívalo. La fuente por defecto es «Ratón con temblor simulado».
-2. Deja el puntero **quieto** sobre un botón sin hacer clic. Unos 0,4 s después aparece el borde y la barra se llena; a los 1,5 s se activa.
+2. Deja el puntero **quieto** sobre un botón sin hacer clic. Unos 0,4 s después aparece el borde y la barra se llena; con el tiempo por defecto, a los 1,5 s se activa.
 3. Sube «Temblor simulado» (por ejemplo, a 120 px) para ver que el objetivo no salta por el ruido.
 4. Para pasar a un control vecino, muévete a él: el primero se congela y a los 0,4 s cambia.
 5. Para probar la cámara: elige «Cámara», acepta el aviso y el permiso del navegador, y después pulsa *Calibrar (9 puntos)*. Sin calibrar no hay estimación.
@@ -139,5 +145,6 @@ cd build/web && python3 -m http.server 8765    # o: flutter run -d chrome
 | `test/gaze_controller_test.dart` | Bloqueo dentro del radio de entrada. El ruido de hasta 150 px no cambia el objetivo. Se suelta solo tras la gracia; un parpadeo no lo suelta. El dwell activa una vez, se reinicia al cambiar de objetivo y se congela en la gracia. Suavizado y valores atípicos, pausa, salto de la vista, rearme tras activar, y paso entre controles vecinos (cambio, congelado, vistazo breve, duda entre dos). |
 | `test/gaze_correction_test.dart` | Corrección de una mirada encogida; datos no fiables; estimación fuera de la pantalla; margen; calibración hasta las cuatro esquinas. |
 | `test/gaze_eyes_test.dart` | Ojos cerrados mantenidos, parpadeo normal, doble parpadeo, mirar abajo, pérdida de la cara, los tres modos y el reajuste con Ctrl + clic. |
-| `test/gaze_settings_test.dart` | Desactivado por defecto; espera del permiso; permiso concedido tarde tras volver al ratón; fallo con motivo; apagado de la cámara; pausa sin el foco (controlador, gestos de los ojos y cámara). |
+| `test/gaze_settings_test.dart` | Desactivado por defecto; espera del permiso; permiso concedido tarde tras volver al ratón; fallo con motivo; apagado de la cámara; pausa sin el foco (controlador, gestos de los ojos y cámara); calibración guardada (se recupera con el mismo tamaño, no con otro, se ignora si está dañada y se puede olvidar). |
+| `test/mejoras_test.dart` | Tiempo de mirada con «Menos/Más tiempo» y sus límites; con la mirada en escritorio, −/+ centrados y a más de 250 px del botón de abajo (además de imágenes, secciones y la ficha en dos columnas). |
 | `test/gaze_widget_test.dart` | Activación desde Ajustes con aviso de privacidad y uso del ratón cuando no hay cámara; «Aumentar unidades» por mirada con su anuncio; recorrido 2 completo por mirada; «Borrar lista» en dos pasos; guías con el modo activo; sin el foco de la página no se pulsa nada y al volver el dwell empieza de cero; separación real en 6 pantallas (móvil y escritorio); recorrido 3 con temblor de casilla en casilla; «Subir»/«Bajar». |

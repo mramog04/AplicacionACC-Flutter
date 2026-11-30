@@ -81,6 +81,14 @@ Future<void> recorrerPantallas(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField), 'queso');
   await tester.pump();
   expect(find.text('1 resultado'), findsOneWidget);
+  // Con el texto grande, las secciones dejan el resultado más abajo.
+  await tester.scrollUntilVisible(
+    find.text('Queso curado'),
+    100,
+    scrollable: find
+        .ancestor(of: find.byType(TextField), matching: find.byType(Scrollable))
+        .last,
+  );
   await tocarVisible(tester, find.text('Queso curado'));
   await tester.pumpAndSettle();
   // El ListView construye sus hijos al desplazarse: se baja hasta el botón.

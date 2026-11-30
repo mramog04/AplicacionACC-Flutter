@@ -147,6 +147,8 @@ class _CalibracionScreenState extends State<CalibracionScreen> {
         }
         pitido(880);
         setState(() => _ojosMedidos = true);
+        // Si ha salido bien, se guarda en el navegador para la próxima vez.
+        if (_pares.length >= 3) mirada.guardarCalibracion();
       });
     });
   }

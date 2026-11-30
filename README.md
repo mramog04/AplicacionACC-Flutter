@@ -6,6 +6,13 @@ App en Flutter con los 3 recorridos críticos accesibles con lector de pantalla 
 2. **Añadir producto:** Lista → + Añadir producto → buscar → detalle (unidades con −/+) → Añadir a la lista. Si el producto ya está en la lista, se avisa y se abre su ficha para cambiar las unidades.
 3. **Hacer la compra:** Lista → Terminar lista → marcar las casillas → «¡Compra completada!».
 
+Además:
+
+- **Imágenes de los productos:** ilustraciones propias (SVG en `assets/productos/`) en la ficha y en miniatura en la lista, el modo compra y la búsqueda. Son decorativas para el lector de pantalla (el nombre ya identifica el producto) y se quitan si no dejan sitio al texto (texto muy grande o pantalla estrecha).
+- **Ficha de producto en dos columnas:** imagen a la izquierda y datos a la derecha, con las etiquetas alineadas; debajo, separado por una línea, el selector de unidades centrado.
+- **Secciones en la búsqueda** (Lácteos y huevos, Panadería, Fruta y verdura, Despensa, Bebidas): botones con icono y texto para encontrar productos sin escribir. La elegida se marca con relleno y un tic (no solo con el color) y el lector la anuncia como seleccionada.
+- **«Deshacer» al borrar una lista:** en Mis listas aparece un aviso fijo con el botón «Deshacer», sin límite de tiempo, hasta que se deshace o se cambia otra cosa.
+
 Los datos se guardan **en memoria**: no hay backend ni base de datos, y al cerrar la app se vuelve a las listas de ejemplo.
 
 En la versión web hay además un **control por mirada experimental**, desactivado por defecto (*Ajustes → Control por mirada*). Se describe en [`docs/evidencias/e_control_por_mirada.md`](docs/evidencias/e_control_por_mirada.md).

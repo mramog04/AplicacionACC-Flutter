@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../gaze/gaze_config.dart';
 import '../gaze/gaze_eyes.dart';
 import '../gaze/gaze_settings.dart';
+import '../gaze/gaze_target.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
@@ -75,8 +77,10 @@ class _AjustesScreenState extends State<AjustesScreen> {
           content: const Text(
             'Para estimar hacia dónde miras, la app usa la cámara con '
             'MediaPipe. El vídeo se procesa solo en este navegador: no se '
-            'graba, no se guarda y no sale del dispositivo. Puedes '
-            'desactivarlo cuando quieras desde Ajustes.',
+            'graba, no se guarda y no sale del dispositivo. Lo único que se '
+            'guarda, en este navegador, es la calibración (unos números); '
+            'puedes borrarla y desactivar la cámara cuando quieras desde '
+            'Ajustes.',
           ),
           actionsOverflowButtonSpacing: AppSizes.separacion,
           actions: [
@@ -132,8 +136,9 @@ class _SeccionMirada extends StatelessWidget {
         AnilloFoco(
           child: SwitchListTile(
             title: const Text('Control por mirada (experimental)'),
-            subtitle: const Text(
-              'Activa un botón mirándolo durante 1,5 segundos.',
+            subtitle: Text(
+              'Activa un botón mirándolo durante '
+              '${mirada.textoTiempoMirada}.',
             ),
             value: mirada.activo,
             onChanged: mirada.disponible ? mirada.activar : null,
@@ -234,6 +239,12 @@ class _SeccionMirada extends StatelessWidget {
                 'Este modo necesita la cámara. Con el ratón se usa «Mirar».',
               ),
           ],
+          if (mirada.modo != ModoMirada.dobleParpadeo) ...[
+            const SizedBox(height: AppSizes.margen),
+            Text('Tiempo mirando para pulsar', style: textos.titleSmall),
+            const SizedBox(height: AppSizes.separacion),
+            const _AjusteTiempo(),
+          ],
           const SizedBox(height: AppSizes.margen),
           AnilloFoco(
             child: SwitchListTile(
@@ -273,8 +284,79 @@ class _SeccionMirada extends StatelessWidget {
               icon: const Icon(Icons.center_focus_strong),
               label: const Text('Calibrar (9 puntos)'),
             ),
+            if (mirada.hayCalibracionGuardada) ...[
+              const SizedBox(height: AppSizes.separacion),
+              Text(
+                mirada.calibracionRecuperada
+                    ? 'Se está usando la calibración guardada en este '
+                          'navegador.'
+                    : 'Hay una calibración guardada en este navegador. Se usa '
+                          'al encender la cámara si la ventana tiene el mismo '
+                          'tamaño que al calibrar.',
+              ),
+              SizedBox(height: mirada.separacionBotones),
+              GazeTarget(
+                etiqueta: 'Olvidar calibración guardada',
+                alActivar: mirada.olvidarCalibracion,
+                child: OutlinedButton.icon(
+                  onPressed: mirada.olvidarCalibracion,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Olvidar calibración guardada'),
+                ),
+              ),
+            ],
           ],
         ],
+      ],
+    );
+  }
+}
+
+/// Tiempo mirando para pulsar, con «Menos tiempo» y «Más tiempo». Son
+/// botones (no un deslizador) para que se puedan usar también con la mirada.
+class _AjusteTiempo extends StatelessWidget {
+  const _AjusteTiempo();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: mirada,
+    builder: (context, _) => _botones(context),
+  );
+
+  Widget _botones(BuildContext context) {
+    final actual = mirada.tiempoMirada;
+    final menos = actual > GazeConfig.dwellMinimo
+        ? () => mirada.tiempoMirada = actual - GazeConfig.pasoDwell
+        : null;
+    final mas = actual < GazeConfig.dwellMaximo
+        ? () => mirada.tiempoMirada = actual + GazeConfig.pasoDwell
+        : null;
+    Widget boton(String texto, IconData icono, VoidCallback? alPulsar) =>
+        GazeTarget(
+          etiqueta: texto,
+          alActivar: alPulsar,
+          child: OutlinedButton.icon(
+            onPressed: alPulsar,
+            icon: Icon(icono),
+            label: Text(texto),
+          ),
+        );
+    return Wrap(
+      spacing: mirada.separacionBotones,
+      runSpacing: mirada.separacionBotones,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        boton('Menos tiempo', Icons.remove, menos),
+        // Región viva: al cambiarlo se anuncia el valor nuevo.
+        RegionViva(
+          mensaje: 'Tiempo para pulsar: ${mirada.textoTiempoMirada}',
+          anunciarAlAparecer: false,
+          child: Text(
+            mirada.textoTiempoMirada,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        boton('Más tiempo', Icons.add, mas),
       ],
     );
   }
