@@ -3,6 +3,7 @@ import 'dart:js_interop';
 
 import 'package:flutter/painting.dart';
 
+import 'cargar_script_web.dart';
 import 'gaze_distance.dart';
 import 'gaze_source.dart';
 
@@ -18,6 +19,7 @@ external bool get _contextoSeguro;
 extension type _MediaPipe._(JSObject _) implements JSObject {
   external JSPromise<JSAny?> start(JSFunction escuchador);
   external void stop();
+  external void pause(bool pausada);
   external void clearCalibration();
   external void recordCalibration(double x, double y);
   external JSNumber? get eyeSeparationPx;
@@ -27,7 +29,7 @@ extension type _MediaPipe._(JSObject _) implements JSObject {
 /// Mirada estimada con la cámara web: MediaPipe localiza la cara y los iris y
 /// una regresión, entrenada con la calibración, da el punto de la pantalla
 /// (idea de EyeTrax). Todo se procesa en el navegador.
-class MediaPipeGazeSource implements GazeSource {
+class MediaPipeGazeSource implements GazeSource, FuentePausable {
   final _controlador = StreamController<Offset>.broadcast();
   final _ojos = StreamController<double?>.broadcast();
   bool _iniciada = false;
@@ -54,6 +56,7 @@ class MediaPipeGazeSource implements GazeSource {
         'La cámara solo se puede usar desde https o localhost.',
       );
     }
+    if (_mp == null) await cargarScript('mediapipe_gaze.js');
     final mp = _mp;
     if (mp == null) {
       throw FuenteNoDisponible('No se ha cargado mediapipe_gaze.js.');
@@ -111,6 +114,10 @@ class MediaPipeGazeSource implements GazeSource {
       anchoImagenPx: ancho,
     );
   }
+
+  /// Deja de procesar la imagen (la cámara sigue encendida).
+  @override
+  void pausar(bool pausada) => _mp?.pause(pausada);
 
   @override
   void empezarCalibracion() => _mp?.clearCalibration();

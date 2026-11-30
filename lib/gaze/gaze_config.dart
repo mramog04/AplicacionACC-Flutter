@@ -63,8 +63,9 @@ abstract final class GazeConfig {
   static const double separacionMirada = 72;
 
   /// Filas de las listas (listas, productos, resultados y casillas): más
-  /// altas y más separadas. Una cámara web con WebGazer se equivoca unos
-  /// 100–150 px, así que entre los centros de dos filas debe haber unos 250.
+  /// altas y más separadas. Con una cámara web la mirada se estima con un
+  /// error de unos 100–150 px (medido con WebGazer, ver las evidencias), así
+  /// que entre los centros de dos filas debe haber unos 250.
   static const double altoFilaMirada = 96;
   static const double separacionFilasMirada = 160;
 

@@ -17,7 +17,7 @@ import '../widgets/pantalla_base.dart';
 ///
 /// 0. Colocarse: distancia a la cámara y «Empezar».
 /// 1. 9 puntos que llegan hasta los bordes y las esquinas: mirar cada uno y
-///    hacer 5 clics. Cada clic le dice a WebGazer «ahora miro aquí».
+///    hacer 5 clics. Cada clic le dice a la cámara «ahora miro aquí».
 /// 2. Ajuste de bordes: mirar 5 puntos sin hacer clic. Se compara lo
 ///    estimado con el punto real y se corrige (ver [CorreccionMirada]).
 /// 3. Cerrar los ojos hasta oír un pitido, para distinguirlos de abiertos

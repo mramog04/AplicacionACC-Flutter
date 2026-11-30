@@ -52,7 +52,7 @@ lib/
 │   ├── controles.dart         CampoTexto, BotonFila, SelectorUnidades, AnilloFoco
 │   └── avisos.dart            anunciar(), RegionViva, mostrarAviso() (SnackBar)
 ├── gaze/                      Control por mirada (solo web): config, GazeController,
-│                              fuentes (ratón / WebGazer), GazeTarget, ajustes
+│                              fuentes (ratón / cámara con MediaPipe), GazeTarget, ajustes
 └── screens/                   Una pantalla por archivo (carga, mis listas, nueva lista,
                                lista, buscar, detalle, ajustes, calibración)
 ```

@@ -5,7 +5,7 @@ import 'package:flutter/painting.dart';
 import 'gaze_source.dart';
 
 /// Versión para plataformas que no son web: MediaPipe no está disponible.
-class MediaPipeGazeSource implements GazeSource {
+class MediaPipeGazeSource implements GazeSource, FuentePausable {
   @override
   String get nombre => 'Cámara (MediaPipe)';
 
@@ -24,6 +24,9 @@ class MediaPipeGazeSource implements GazeSource {
 
   @override
   double? get distanciaCm => null;
+
+  @override
+  void pausar(bool pausada) {}
 
   @override
   void empezarCalibracion() {}

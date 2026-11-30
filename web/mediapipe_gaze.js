@@ -85,6 +85,7 @@
   let ultimoTiempoVideo = -1;
   let escuchador = null;
   let arrancando = null;
+  let pausada = false; // la página no tiene el foco: no se procesa nada
 
   let recientes = []; // { t, f, usado } fotogramas recientes sin parpadeo
   let historialApertura = [];
@@ -127,8 +128,8 @@
 
   // ------------------------------------------------------- Características
 
-  // Alto entre ancho del ojo, media de los dos, en píxeles del vídeo (como
-  // la apertura que daba WebGazer, para que valgan los mismos umbrales).
+  // Alto entre ancho del ojo, media de los dos, en píxeles del vídeo: es la
+  // apertura que esperan los umbrales de lib/gaze/gaze_eyes.dart.
   function apertura(lm, w, h) {
     const d = (a, b) => Math.hypot((lm[a].x - lm[b].x) * w, (lm[a].y - lm[b].y) * h);
     const ojo = (fuera, dentro, arriba, abajo) => {
@@ -325,7 +326,7 @@
 
   function fotograma() {
     bucle = requestAnimationFrame(fotograma);
-    if (!landmarker || !video || video.readyState < 2) return;
+    if (pausada || !landmarker || !video || video.readyState < 2) return;
     if (video.currentTime === ultimoTiempoVideo) return;
     ultimoTiempoVideo = video.currentTime;
     const ahora = performance.now();
@@ -461,6 +462,14 @@
           });
       }
       return arrancando;
+    },
+    // Sin el foco no se procesa la imagen. Al volver, se empieza de cero:
+    // nada de lo visto antes cuenta para la calibración ni para el filtro.
+    pause(valor) {
+      pausada = !!valor;
+      recientes = [];
+      filtroX = filtroUnEuro();
+      filtroY = filtroUnEuro();
     },
     stop() {
       escuchador = null;

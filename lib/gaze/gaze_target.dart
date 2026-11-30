@@ -209,6 +209,10 @@ class CapaMirada extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     mirada.pantalla = MediaQuery.sizeOf(context);
+    return _VigiaFoco(child: _capa(context));
+  }
+
+  Widget _capa(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerHover: _puntero,
@@ -229,8 +233,18 @@ class CapaMirada extends StatelessWidget {
               ),
               if (mirada.activo && mirada.mostrarPuntero && !mirada.calibrando)
                 const _PunteroMirada(),
-              if (mirada.activo && mirada.enPausa && !mirada.calibrando)
-                const _AvisoPausa(),
+              if (mirada.activo && mirada.sinFoco)
+                const _AvisoPausa(
+                  texto:
+                      'Mirada en pausa: la página no está activa. Haz clic '
+                      'en ella para seguir.',
+                )
+              else if (mirada.activo && mirada.enPausa && !mirada.calibrando)
+                const _AvisoPausa(
+                  texto:
+                      'Pulsaciones en pausa. Cierra los ojos hasta oír el '
+                      'pitido para reanudarlas.',
+                ),
             ],
           ),
           child: child,
@@ -286,11 +300,9 @@ class _PunteroMirada extends StatelessWidget {
 /// Aviso de que la mirada no pulsa nada y cómo volver. Se ve (icono y texto)
 /// y se anuncia; deja pasar los toques.
 class _AvisoPausa extends StatelessWidget {
-  const _AvisoPausa();
+  const _AvisoPausa({required this.texto});
 
-  static const _texto =
-      'Pulsaciones en pausa. Cierra los ojos hasta oír el pitido para '
-      'reanudarlas.';
+  final String texto;
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +319,7 @@ class _AvisoPausa extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: RegionViva(
-                  mensaje: _texto,
+                  mensaje: texto,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -315,7 +327,7 @@ class _AvisoPausa extends StatelessWidget {
                       const SizedBox(width: AppSizes.separacion),
                       Flexible(
                         child: Text(
-                          _texto,
+                          texto,
                           style: Theme.of(context).textTheme.bodyLarge!
                               .copyWith(color: AppColors.blanco),
                         ),
@@ -330,6 +342,40 @@ class _AvisoPausa extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Avisa a [mirada] cuando la página gana o pierde el foco. En web, Flutter
+/// pasa a `inactive` al perderlo (otra ventana) y a `hidden` al cambiar de
+/// pestaña o minimizar; solo con `resumed` se usa la mirada.
+class _VigiaFoco extends StatefulWidget {
+  const _VigiaFoco({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_VigiaFoco> createState() => _VigiaFocoState();
+}
+
+class _VigiaFocoState extends State<_VigiaFoco> {
+  late final AppLifecycleListener _oyente;
+
+  @override
+  void initState() {
+    super.initState();
+    _oyente = AppLifecycleListener(
+      onStateChange: (estado) =>
+          mirada.cambiarFoco(conFoco: estado == AppLifecycleState.resumed),
+    );
+  }
+
+  @override
+  void dispose() {
+    _oyente.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Ctrl pulsado y la cámara en marcha: el clic es para reajustar la mirada.

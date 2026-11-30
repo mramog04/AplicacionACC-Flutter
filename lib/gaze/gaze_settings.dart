@@ -11,35 +11,15 @@ import 'gaze_source.dart';
 import 'mediapipe_source_stub.dart'
     if (dart.library.js_interop) 'mediapipe_source_web.dart';
 import 'sonido_stub.dart' if (dart.library.js_interop) 'sonido_web.dart';
-import 'webgazer_source_stub.dart'
-    if (dart.library.js_interop) 'webgazer_source_web.dart';
 
 enum FuenteMirada { raton, camara }
-
-/// Librería que estima la mirada con la cámara.
-enum MotorCamara {
-  webgazer('Cámara (WebGazer)'),
-  mediapipe('Cámara (MediaPipe, experimental)');
-
-  const MotorCamara(this.nombre);
-  final String nombre;
-}
 
 /// Estado del modo «Control por mirada (experimental)». Desactivado por
 /// defecto; solo disponible en web.
 class GazeSettings extends ChangeNotifier {
-  /// [camara] sustituye a las dos cámaras en las pruebas, y
-  /// [camaraMediaPipe] solo a la de MediaPipe.
-  GazeSettings({
-    bool? disponible,
-    GazeSource? camara,
-    GazeSource? camaraMediaPipe,
-  }) : disponible = disponible ?? kIsWeb,
-       _camaras = {
-         MotorCamara.webgazer: camara ?? WebGazerGazeSource(),
-         MotorCamara.mediapipe:
-             camaraMediaPipe ?? camara ?? MediaPipeGazeSource(),
-       };
+  GazeSettings({bool? disponible, GazeSource? camara})
+    : disponible = disponible ?? kIsWeb,
+      camara = camara ?? MediaPipeGazeSource();
 
   /// Solo en Flutter web (los tests lo activan a mano).
   bool disponible;
@@ -64,13 +44,7 @@ class GazeSettings extends ChangeNotifier {
   String? motivoSinCamara;
 
   final raton = MouseGazeSource();
-  final Map<MotorCamara, GazeSource> _camaras;
-
-  MotorCamara _motor = MotorCamara.webgazer;
-  MotorCamara get motor => _motor;
-
-  /// Cámara del motor elegido.
-  GazeSource get camara => _camaras[_motor]!;
+  final GazeSource camara;
   final controlador = GazeController();
 
   /// Tamaño de la pantalla (lo pone CapaMirada).
@@ -137,8 +111,29 @@ class GazeSettings extends ChangeNotifier {
     controlador
       ..reiniciar()
       ..dwellActivo = modoEfectivo != ModoMirada.dobleParpadeo
-      ..pausado = _calibrando || _enPausa;
+      ..pausado = _calibrando || _enPausa || _sinFoco;
     notifyListeners();
+  }
+
+  /// La página no tiene el foco (otra ventana o pestaña, minimizada…).
+  bool _sinFoco = false;
+  bool get sinFoco => _sinFoco;
+
+  /// Sin el foco no se usa la mirada: no se activa nada, no cuentan los
+  /// gestos de los ojos y la cámara deja de procesar (sigue encendida para
+  /// volver al instante). Al volver se empieza de cero: el dwell y los
+  /// gestos a medias no siguen.
+  void cambiarFoco({required bool conFoco}) {
+    if (conFoco == !_sinFoco) return;
+    _sinFoco = !conFoco;
+    _pausarCamara();
+    gestos.reiniciar();
+    ojosCerrados.value = false;
+    _aplicarModo();
+  }
+
+  void _pausarCamara() {
+    if (camara case final FuentePausable c) c.pausar(_sinFoco);
   }
 
   void _escucharOjos() {
@@ -148,6 +143,7 @@ class GazeSettings extends ChangeNotifier {
       ..reset()
       ..start();
     _subOjos = camara.aperturas.listen((a) {
+      if (_sinFoco) return;
       gestos.procesar(a, _relojOjos.elapsed);
       ojosCerrados.value = gestos.cerrados;
     });
@@ -263,29 +259,12 @@ class GazeSettings extends ChangeNotifier {
     }
   }
 
-  /// Usa la cámara con [nuevo] motor. Al cambiar de motor se apaga el
-  /// anterior y se olvida la calibración, que no sirve para el otro.
-  Future<void> usarCamara(MotorCamara nuevo) async {
-    if (nuevo != _motor) {
-      if (_fuente == FuenteMirada.camara || esperandoCamara) {
-        await usarFuente(FuenteMirada.raton);
-      }
-      _motor = nuevo;
-      correccion = CorreccionMirada.identidad;
-      distanciaCalibrada = null;
-      gestos.detector.umbral = null;
-    }
-    await usarFuente(FuenteMirada.camara);
-  }
-
   /// Cambia de fuente. Si la cámara no está disponible, se queda con el
   /// ratón y guarda el motivo en [motivoSinCamara].
   Future<void> usarFuente(FuenteMirada nueva) async {
     // Ya se está pidiendo: no se vuelve a pedir.
     if (nueva == FuenteMirada.camara && esperandoCamara) return;
     final generacion = ++_generacion;
-    // La de ahora: el motor puede cambiar mientras se espera.
-    final camara = this.camara;
     motivoSinCamara = null;
     if (nueva == FuenteMirada.raton) {
       esperandoCamara = false;
@@ -318,15 +297,14 @@ class GazeSettings extends ChangeNotifier {
     }
     // Mientras se esperaba, el usuario eligió otra cosa o apagó el modo.
     if (generacion != _generacion || !_activo) {
-      // (Si se ha vuelto a pedir la misma cámara, la usa esa petición.)
-      if (!esperandoCamara || !identical(camara, this.camara)) {
-        await camara.detener();
-      }
+      // (Si se ha vuelto a pedir la cámara, la usa esa petición.)
+      if (!esperandoCamara) await camara.detener();
       return;
     }
     await raton.detener();
     _fuente = FuenteMirada.camara;
     esperandoCamara = false;
+    _pausarCamara(); // por si se perdió el foco mientras arrancaba
     controlador.escuchar(
       camara,
       ajustar: _corregir,

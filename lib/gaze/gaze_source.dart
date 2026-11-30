@@ -32,6 +32,12 @@ abstract class GazeSource {
   void registrarCalibracion(Offset posicion);
 }
 
+/// Fuente que puede dejar de procesar sin apagarse (p. ej. la cámara
+/// mientras la página no tiene el foco), para volver al instante.
+abstract interface class FuentePausable {
+  void pausar(bool pausada);
+}
+
 /// La fuente no se puede usar; [motivo] se muestra al usuario.
 class FuenteNoDisponible implements Exception {
   FuenteNoDisponible(this.motivo);
