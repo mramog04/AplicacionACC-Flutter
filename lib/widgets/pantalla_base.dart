@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../gaze/gaze_config.dart';
 import '../gaze/gaze_settings.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../theme.dart';
 
 /// Vuelve a la pantalla anterior; si no la hay (p. ej. se entró por URL),
@@ -382,8 +383,8 @@ class _CuerpoDesplazableState extends State<_CuerpoDesplazable> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            boton('Subir', Icons.arrow_upward, _puedeSubir, -1),
-            boton('Bajar', Icons.arrow_downward, _puedeBajar, 1),
+            boton(tr('Subir', 'Up'), Icons.arrow_upward, _puedeSubir, -1),
+            boton(tr('Bajar', 'Down'), Icons.arrow_downward, _puedeBajar, 1),
           ],
         ),
       ),
@@ -393,18 +394,17 @@ class _CuerpoDesplazableState extends State<_CuerpoDesplazable> {
 
 /// Botón «Atrás» con icono y texto.
 class BotonAtras extends StatelessWidget {
-  const BotonAtras({
-    super.key,
-    required this.alternativa,
-    this.texto = 'Atrás',
-  });
+  const BotonAtras({super.key, required this.alternativa, this.texto});
 
   /// Ruta a la que ir si no hay pantalla anterior en la pila.
   final String alternativa;
-  final String texto;
+
+  /// Por defecto, «Atrás» en el idioma elegido.
+  final String? texto;
 
   @override
   Widget build(BuildContext context) {
+    final texto = this.texto ?? tr('Atrás', 'Back');
     void accion() => volver(context, alternativa);
     return GazeTarget(
       etiqueta: texto,

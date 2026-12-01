@@ -6,10 +6,12 @@ import '../data/datos_ejemplo.dart';
 import '../gaze/gaze_config.dart';
 import '../gaze/gaze_settings.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
 import '../widgets/controles.dart';
+import '../widgets/imagen_producto.dart';
 import '../widgets/pantalla_base.dart';
 
 /// 4. Lista: título, total y productos.
@@ -38,8 +40,8 @@ class _ListaScreenState extends State<ListaScreen> {
     final confirmado = await confirmarBorrado(context, lista);
     if (confirmado != true || !mounted) return;
     setState(() => _borrada = lista);
+    // El aviso, con «Deshacer», lo muestra Mis listas.
     almacen.borrarLista(lista.id);
-    mostrarAviso(context, 'Lista «${lista.nombre}» borrada.');
     context.go(Rutas.misListas);
   }
 
@@ -51,10 +53,17 @@ class _ListaScreenState extends State<ListaScreen> {
       builder: (context, _) {
         final lista = almacen.lista(widget.id) ?? _borrada;
         if (lista == null) {
-          return const PantallaBase(
-            titulo: 'Lista no encontrada',
-            botonIzquierdo: BotonAtras(alternativa: Rutas.misListas),
-            contenido: [Text('Esta lista no existe o se ha borrado.')],
+          return PantallaBase(
+            titulo: tr('Lista no encontrada', 'List not found'),
+            botonIzquierdo: const BotonAtras(alternativa: Rutas.misListas),
+            contenido: [
+              Text(
+                tr(
+                  'Esta lista no existe o se ha borrado.',
+                  'This list does not exist or has been deleted.',
+                ),
+              ),
+            ],
           );
         }
         return _modoCompra ? _compra(lista) : _normal(lista);
@@ -76,22 +85,22 @@ class _ListaScreenState extends State<ListaScreen> {
     final vacia = lista.lineas.isEmpty;
     final anadir = GazeTarget(
       key: const ValueKey('boton-anadir'),
-      etiqueta: '+ Añadir producto',
+      etiqueta: tr('+ Añadir producto', '+ Add product'),
       alActivar: () => context.push(Rutas.buscar(lista.id)),
       child: FilledButton(
         onPressed: () => context.push(Rutas.buscar(lista.id)),
-        child: const Text('+ Añadir producto'),
+        child: Text(tr('+ Añadir producto', '+ Add product')),
       ),
     );
     final terminar = _botonModo(
-      'Terminar lista',
+      tr('Terminar lista', 'Finish list'),
       vacia ? null : () => setState(() => _modoCompra = true),
     );
     return PantallaBase(
       titulo: lista.nombre,
       botonIzquierdo: const BotonAtras(alternativa: Rutas.misListas),
       botonDerecho: GazeTarget(
-        etiqueta: 'Borrar lista',
+        etiqueta: tr('Borrar lista', 'Delete list'),
         alActivar: () => _borrar(lista),
         child: OutlinedButton.icon(
           onPressed: () => _borrar(lista),
@@ -100,7 +109,7 @@ class _ListaScreenState extends State<ListaScreen> {
             iconColor: AppColors.error,
           ),
           icon: const Icon(Icons.delete_outline),
-          label: const Text('Borrar lista'),
+          label: Text(tr('Borrar lista', 'Delete list')),
         ),
       ),
       contenido: [
@@ -112,31 +121,39 @@ class _ListaScreenState extends State<ListaScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: AppSizes.separacion,
             children: [
-              Text('Total', style: textos.titleMedium),
+              Text(tr('Total', 'Total'), style: textos.titleMedium),
               Text(formatearPrecio(lista.total), style: textos.titleLarge),
             ],
           ),
         ),
         Text(contarProductos(lista.lineas.length), style: textos.bodySmall),
         if (vacia)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSizes.margen),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSizes.margen),
             child: Text(
-              'La lista está vacía. Usa «+ Añadir producto» para empezar.',
+              tr(
+                'La lista está vacía. Usa «+ Añadir producto» para empezar.',
+                'The list is empty. Use “+ Add product” to start.',
+              ),
             ),
           ),
         for (final linea in lista.lineas)
           BotonFila(
             titulo: linea.producto.nombre,
+            imagen: linea.producto.imagen,
             subtitulo:
                 '${linea.unidades} × ${formatearPrecio(linea.producto.precio)}',
             extra: formatearPrecio(linea.subtotal),
             // «6 × 0,95 €» se leería «6 por 0,95 euros» o «6 multiplicado
             // por…»: se da una frase completa.
-            etiquetaSemantica:
-                '${linea.producto.nombre}, ${contarUnidades(linea.unidades)} '
-                'a ${formatearPrecio(linea.producto.precio)} cada una, '
-                'subtotal ${formatearPrecio(linea.subtotal)}',
+            etiquetaSemantica: tr(
+              '${linea.producto.nombre}, ${contarUnidades(linea.unidades)} '
+                  'a ${formatearPrecio(linea.producto.precio)} cada una, '
+                  'subtotal ${formatearPrecio(linea.subtotal)}',
+              '${linea.producto.nombre}, ${contarUnidades(linea.unidades)} '
+                  'at ${formatearPrecio(linea.producto.precio)} each, '
+                  'subtotal ${formatearPrecio(linea.subtotal)}',
+            ),
             alPulsar: () =>
                 context.push(Rutas.producto(lista.id, linea.producto.id)),
           ),
@@ -165,7 +182,10 @@ class _ListaScreenState extends State<ListaScreen> {
             // El estado deshabilitado se explica con texto, no solo con el
             // color gris del botón.
             Text(
-              'Añade productos para poder terminar la lista.',
+              tr(
+                'Añade productos para poder terminar la lista.',
+                'Add products to be able to finish the list.',
+              ),
               style: textos.bodySmall,
             ),
           ],
@@ -181,16 +201,30 @@ class _ListaScreenState extends State<ListaScreen> {
       titulo: lista.nombre,
       botonIzquierdo: const BotonAtras(alternativa: Rutas.misListas),
       contenido: [
-        const Subtitulo('Modo compra'),
+        Subtitulo(tr('Modo compra', 'Shopping mode')),
         // Se anuncia al entrar en el modo: el cambio lo ha pedido el
         // usuario, pero así sabe qué ha cambiado sin tener que explorar.
         // El contador va aparte y no es región viva: cada casilla ya
         // anuncia su estado al marcarla y repetirlo sería ruido.
-        const RegionViva(
-          mensaje: 'Modo compra. Marca cada producto cuando lo cojas.',
-          child: Text('Marca cada producto cuando lo cojas.'),
+        RegionViva(
+          mensaje: tr(
+            'Modo compra. Marca cada producto cuando lo cojas.',
+            'Shopping mode. Tick each product when you pick it up.',
+          ),
+          child: Text(
+            tr(
+              'Marca cada producto cuando lo cojas.',
+              'Tick each product when you pick it up.',
+            ),
+          ),
         ),
-        Text('${lista.marcadas} de $total marcados', style: textos.bodySmall),
+        Text(
+          tr(
+            '${lista.marcadas} de $total marcados',
+            '${lista.marcadas} of $total ticked',
+          ),
+          style: textos.bodySmall,
+        ),
         for (final linea in lista.lineas)
           _CasillaProducto(
             linea: linea,
@@ -205,11 +239,11 @@ class _ListaScreenState extends State<ListaScreen> {
             _Confirmacion(total: total),
             SizedBox(height: mirada.separacionBotones),
             GazeTarget(
-              etiqueta: 'Volver a Mis listas',
+              etiqueta: tr('Volver a Mis listas', 'Back to My lists'),
               alActivar: () => context.go(Rutas.misListas),
               child: FilledButton(
                 onPressed: () => context.go(Rutas.misListas),
-                child: const Text('Volver a Mis listas'),
+                child: Text(tr('Volver a Mis listas', 'Back to My lists')),
               ),
             ),
           ],
@@ -217,7 +251,7 @@ class _ListaScreenState extends State<ListaScreen> {
           // desmarca algo, vuelve a aparecer.
           if (!lista.completa)
             _botonModo(
-              'Salir del modo compra',
+              tr('Salir del modo compra', 'Exit shopping mode'),
               () => setState(() => _modoCompra = false),
             ),
         ],
@@ -247,6 +281,17 @@ class _CasillaProducto extends StatelessWidget implements ControlDeMirada {
           value: linea.marcada,
           onChanged: (v) => alCambiar(v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
+          // Decorativa, a la derecha: la casilla sigue siendo lo primero.
+          // Se quita si no deja sitio al texto (texto muy grande o pantalla
+          // estrecha).
+          secondary:
+              MediaQuery.textScalerOf(context).scale(1) >= 2 ||
+                  MediaQuery.sizeOf(context).width < 480
+              ? null
+              : ImagenProducto(
+                  imagen: linea.producto.imagen,
+                  lado: BotonFila.ladoImagen,
+                ),
           title: Text(
             linea.producto.nombre,
             style: TextStyle(decoration: tachado),
@@ -284,10 +329,14 @@ class _Confirmacion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detalle = total == 1
-        ? 'Has marcado el único producto.'
-        : 'Has marcado los $total productos.';
+        ? tr('Has marcado el único producto.', 'You ticked the only product.')
+        : tr(
+            'Has marcado los $total productos.',
+            'You ticked all $total products.',
+          );
+    final titulo = tr('¡Compra completada!', 'Shopping complete!');
     return RegionViva(
-      mensaje: '¡Compra completada! $detalle',
+      mensaje: '$titulo $detalle',
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.fondo,
@@ -305,7 +354,7 @@ class _Confirmacion extends StatelessWidget {
               const SizedBox(width: AppSizes.separacion),
               Expanded(
                 child: Text(
-                  '¡Compra completada!\n$detalle',
+                  '$titulo\n$detalle',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -337,20 +386,35 @@ Future<bool?> confirmarBorrado(BuildContext context, ListaCompra lista) {
           setState(() => armado = true);
           anunciar(
             context,
-            'Segundo paso: aparta la vista y mira otra vez «Confirmar '
-            'borrado» para borrar la lista.',
+            tr(
+              'Segundo paso: aparta la vista y mira otra vez «Confirmar '
+                  'borrado» para borrar la lista.',
+              'Second step: look away and look again at “Confirm delete” '
+                  'to delete the list.',
+            ),
           );
         }
 
         return AlertDialog(
-          title: Text('¿Borrar «${lista.nombre}»?'),
+          title: Text(
+            tr('¿Borrar «${lista.nombre}»?', 'Delete “${lista.nombre}”?'),
+          ),
           content: Text(
             armado
-                ? 'Mira otra vez «Confirmar borrado» para borrar la lista. '
-                      'No se puede deshacer.'
-                : 'Se borrará la lista con '
-                      '${contarProductos(lista.lineas.length)}. '
-                      'No se puede deshacer.',
+                ? tr(
+                    'Mira otra vez «Confirmar borrado» para borrar la lista. '
+                        'No se puede deshacer.',
+                    'Look again at “Confirm delete” to delete the list. '
+                        'This cannot be undone.',
+                  )
+                : tr(
+                    'Se borrará la lista con '
+                        '${contarProductos(lista.lineas.length)}. '
+                        'No se puede deshacer.',
+                    'The list with '
+                        '${contarProductos(lista.lineas.length)} will be '
+                        'deleted. This cannot be undone.',
+                  ),
           ),
           actions: [
             Wrap(
@@ -359,15 +423,17 @@ Future<bool?> confirmarBorrado(BuildContext context, ListaCompra lista) {
               runSpacing: mirada.separacionBotones,
               children: [
                 GazeTarget(
-                  etiqueta: 'Cancelar',
+                  etiqueta: tr('Cancelar', 'Cancel'),
                   alActivar: cancelar,
                   child: OutlinedButton(
                     onPressed: cancelar,
-                    child: const Text('Cancelar'),
+                    child: Text(tr('Cancelar', 'Cancel')),
                   ),
                 ),
                 GazeTarget(
-                  etiqueta: armado ? 'Confirmar borrado' : 'Sí, borrar',
+                  etiqueta: armado
+                      ? tr('Confirmar borrado', 'Confirm delete')
+                      : tr('Sí, borrar', 'Yes, delete'),
                   alActivar: borrarPorMirada,
                   child: FilledButton.icon(
                     onPressed: borrar,
@@ -379,7 +445,11 @@ Future<bool?> confirmarBorrado(BuildContext context, ListaCompra lista) {
                       ),
                     ),
                     icon: const Icon(Icons.delete_outline),
-                    label: Text(armado ? 'Confirmar borrado' : 'Sí, borrar'),
+                    label: Text(
+                      armado
+                          ? tr('Confirmar borrado', 'Confirm delete')
+                          : tr('Sí, borrar', 'Yes, delete'),
+                    ),
                   ),
                 ),
               ],

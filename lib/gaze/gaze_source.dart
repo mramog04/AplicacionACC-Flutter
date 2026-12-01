@@ -32,6 +32,21 @@ abstract class GazeSource {
   void registrarCalibracion(Offset posicion);
 }
 
+/// Fuente que puede dejar de procesar sin apagarse (p. ej. la cámara
+/// mientras la página no tiene el foco), para volver al instante.
+abstract interface class FuentePausable {
+  void pausar(bool pausada);
+}
+
+/// Fuente cuya calibración se puede guardar y recuperar (como texto).
+abstract interface class FuenteCalibrable {
+  /// La calibración actual, o null si no hay.
+  String? exportarCalibracion();
+
+  /// Recupera una calibración exportada. Devuelve false si no vale.
+  bool importarCalibracion(String datos);
+}
+
 /// La fuente no se puede usar; [motivo] se muestra al usuario.
 class FuenteNoDisponible implements Exception {
   FuenteNoDisponible(this.motivo);

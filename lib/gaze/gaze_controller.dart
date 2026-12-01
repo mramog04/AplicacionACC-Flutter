@@ -54,7 +54,10 @@ class GazeController extends ChangeNotifier {
   final double radioEntrada;
   final double radioSalida;
   final Duration tiempoGracia;
-  final Duration dwell;
+
+  /// Se puede cambiar en marcha (Ajustes): el progreso es la fracción del
+  /// tiempo nuevo.
+  Duration dwell;
   final bool repetirSinSoltar;
   final bool bloquearSoloConMiradaEstable;
 

@@ -31,12 +31,12 @@
 
   <title>lista_compra</title>
   <link rel="manifest" href="manifest.json">
-  <!-- Control por mirada (experimental, desactivado por defecto): WebGazer.js
-       solo se usa si el usuario elige la cámara en Ajustes. El vídeo se procesa
-       en el navegador y no sale del dispositivo. -->
-  <script src="https://cdn.jsdelivr.net/npm/webgazer@3.5.3/dist/webgazer.js"
-          integrity="sha384-N9TfYQEjUGiaDcITkzB/MtVHEfF2JtTWCwHG8NUhjOSvJ8zObGwfebHUFLBS+4Rb"
-          crossorigin="anonymous" defer></script>
+  <!-- Control por mirada (experimental, desactivado por defecto): este
+       archivo es local y no descarga nada hasta que el usuario elige la
+       cámara en Ajustes. Entonces descarga MediaPipe (jsDelivr) y el modelo
+       facial (Google). El vídeo se procesa en el navegador y no sale del
+       dispositivo. -->
+  <script src="mediapipe_gaze.js" defer></script>
 </head>
 <body>
   <!--

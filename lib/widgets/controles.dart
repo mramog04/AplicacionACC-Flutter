@@ -3,7 +3,9 @@ import 'package:flutter/semantics.dart';
 
 import '../gaze/gaze_config.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../theme.dart';
+import 'imagen_producto.dart';
 
 /// Campo de texto con la etiqueta siempre visible encima.
 ///
@@ -104,6 +106,7 @@ class BotonFila extends StatelessWidget implements ControlDeMirada {
     this.subtitulo,
     this.extra,
     this.etiquetaSemantica,
+    this.imagen,
   });
 
   final String titulo;
@@ -111,6 +114,14 @@ class BotonFila extends StatelessWidget implements ControlDeMirada {
   final String? extra;
   final String? etiquetaSemantica;
   final VoidCallback alPulsar;
+
+  /// Ilustración del producto (decorativa), a la izquierda.
+  final String? imagen;
+
+  static const double ladoImagen = 56;
+
+  /// Ancho de fila por debajo del cual no se muestra la imagen.
+  static const double anchoMinimoConImagen = 320;
 
   @override
   Widget build(BuildContext context) {
@@ -123,8 +134,12 @@ class BotonFila extends StatelessWidget implements ControlDeMirada {
       if (subtitulo != null) Text(subtitulo!, style: textos.bodySmall),
       if (extra != null && textoGrande) Text(extra!, style: textos.titleMedium),
     ];
-    Widget contenido = Row(
+    Widget fila(bool conImagen) => Row(
       children: [
+        if (conImagen) ...[
+          ImagenProducto(imagen: imagen!, lado: ladoImagen),
+          const SizedBox(width: AppSizes.margen),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,6 +155,14 @@ class BotonFila extends StatelessWidget implements ControlDeMirada {
         const Icon(Icons.chevron_right, color: AppColors.textoPrincipal),
       ],
     );
+    // La imagen se quita si no deja sitio al texto: con el texto muy grande
+    // o en filas estrechas (p. ej. el modo mirada en un móvil).
+    Widget contenido = imagen == null || textoGrande
+        ? fila(false)
+        : LayoutBuilder(
+            builder: (context, zona) =>
+                fila(zona.maxWidth >= anchoMinimoConImagen),
+          );
     if (etiquetaSemantica != null) {
       contenido = Semantics(
         label: etiquetaSemantica,
@@ -216,7 +239,7 @@ class SelectorUnidades extends StatelessWidget {
           enOrden(
             0,
             _BotonIcono(
-              etiqueta: 'Disminuir unidades',
+              etiqueta: tr('Disminuir unidades', 'Decrease units'),
               icono: Icons.remove,
               alPulsar: puedeBajar ? bajar : null,
               estilo: estiloBoton,
@@ -225,7 +248,7 @@ class SelectorUnidades extends StatelessWidget {
           enOrden(
             1,
             Semantics(
-              label: 'Unidades',
+              label: tr('Unidades', 'Units'),
               value: '$valor',
               increasedValue: '${valor + 1}',
               decreasedValue: puedeBajar ? '${valor - 1}' : null,
@@ -253,7 +276,7 @@ class SelectorUnidades extends StatelessWidget {
           enOrden(
             2,
             _BotonIcono(
-              etiqueta: 'Aumentar unidades',
+              etiqueta: tr('Aumentar unidades', 'Increase units'),
               icono: Icons.add,
               alPulsar: subir,
               estilo: estiloBoton,

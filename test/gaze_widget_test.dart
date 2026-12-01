@@ -70,7 +70,7 @@ void main() {
     expect(mirada.activo, isTrue);
 
     // Elegir la cámara muestra antes el aviso de privacidad.
-    await tocar(tester, 'Cámara (WebGazer)');
+    await tocar(tester, 'Cámara');
     await nodo(tester, 'Uso de la cámara');
     await nodo(tester, RegExp('no sale del dispositivo'));
     await tocar(tester, 'Aceptar y usar la cámara');
@@ -103,6 +103,40 @@ void main() {
 
     // No se repite mientras se sigue mirando.
     await mirarA(tester, 'Aumentar unidades', 2000);
+    expect(await nodoUnidades(tester), isSemantics(value: '2'));
+    await desactivarMirada();
+  });
+
+  testWidgets('Sin el foco de la página no se pulsa nada, y al volver se '
+      'empieza de cero', (tester) async {
+    final binding = tester.binding;
+    addTearDown(
+      () => binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+    );
+    await arrancar(tester, ruta: Rutas.producto('1', 'p5'));
+    await activarMirada(tester);
+
+    // Casi a punto de pulsar…
+    await mirarA(tester, 'Aumentar unidades', 1600);
+    expect(await nodoUnidades(tester), isSemantics(value: '1'));
+    // …se cambia a otra ventana, y luego a otra pestaña.
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await asentar(tester);
+    expect(mirada.sinFoco, isTrue);
+    await nodo(tester, RegExp('^Mirada en pausa'));
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await mirarA(tester, 'Aumentar unidades', 3000);
+    expect(await nodoUnidades(tester), isSemantics(value: '1'));
+
+    // Al volver, el dwell empieza de cero: lo de antes no cuenta.
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await asentar(tester);
+    expect(mirada.sinFoco, isFalse);
+    expect(find.bySemanticsLabel(RegExp('^Mirada en pausa')), findsNothing);
+    await mirarA(tester, 'Aumentar unidades', 1500);
+    expect(await nodoUnidades(tester), isSemantics(value: '1'));
+    await mirarA(tester, 'Aumentar unidades', 600);
     expect(await nodoUnidades(tester), isSemantics(value: '2'));
     await desactivarMirada();
   });
@@ -293,7 +327,14 @@ void main() {
       tester.view.physicalSize = Size(ancho, 900);
       await asentar(tester);
       final antes = tester.getRect(find.bySemanticsLabel('Disminuir unidades'));
-      expect(antes.left, 16, reason: 'sin el modo, a la izquierda');
+      final masAntes = tester.getRect(
+        find.bySemanticsLabel('Aumentar unidades'),
+      );
+      expect(
+        (antes.center.dx + masAntes.center.dx) / 2,
+        closeTo(ancho / 2, 1),
+        reason: 'también sin el modo, centrados',
+      );
       await activarMirada(tester);
       final menos = tester.getRect(
         await mostrar(tester, find.bySemanticsLabel('Disminuir unidades')),

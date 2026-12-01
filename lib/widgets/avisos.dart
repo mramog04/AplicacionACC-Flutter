@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../preferencias.dart';
 import '../theme.dart';
 
 /// Pide al lector de pantalla que lea [mensaje] sin mover el foco.
@@ -52,10 +53,19 @@ class _RegionVivaState extends State<RegionViva> {
     }
   }
 
+  /// Idioma con el que se construyó: si el mensaje cambia solo porque se ha
+  /// cambiado el idioma, no se anuncia (si no, se oirían todas las regiones
+  /// de la pantalla a la vez).
+  Idioma _idioma = preferencias.idioma;
+
   @override
   void didUpdateWidget(RegionViva old) {
     super.didUpdateWidget(old);
-    if (old.mensaje != widget.mensaje) anunciar(context, widget.mensaje);
+    final mismoIdioma = _idioma == preferencias.idioma;
+    _idioma = preferencias.idioma;
+    if (old.mensaje != widget.mensaje && mismoIdioma) {
+      anunciar(context, widget.mensaje);
+    }
   }
 
   @override
@@ -74,12 +84,16 @@ class _RegionVivaState extends State<RegionViva> {
 /// Tipo de aviso: cambia el icono (forma) además del texto, para no
 /// depender solo del color.
 enum TipoAviso {
-  exito(Icons.check_circle_outline, 'Hecho'),
-  informacion(Icons.info_outline, 'Aviso');
+  exito(Icons.check_circle_outline),
+  informacion(Icons.info_outline);
 
-  const TipoAviso(this.icono, this.prefijo);
+  const TipoAviso(this.icono);
   final IconData icono;
-  final String prefijo;
+
+  String get prefijo => switch (this) {
+    exito => tr('Hecho', 'Done'),
+    informacion => tr('Aviso', 'Notice'),
+  };
 }
 
 /// Muestra un SnackBar con icono y texto. El SnackBar de Flutter ya es una

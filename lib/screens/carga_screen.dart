@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../router.dart';
+import '../preferencias.dart';
 import '../theme.dart';
 import '../widgets/controles.dart';
 import '../widgets/pantalla_base.dart';
@@ -24,7 +25,7 @@ class CargaScreen extends StatelessWidget {
           Positioned.fill(
             child: Semantics(
               button: true,
-              label: 'Continuar a Mis listas',
+              label: tr('Continuar a Mis listas', 'Continue to My lists'),
               excludeSemantics: true,
               // Sin relleno de foco: con teclado se ve el contorno de 3 px.
               child: AnilloFoco(
@@ -50,8 +51,8 @@ class CargaScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const TituloPantalla(
-                        'Lista de la compra',
+                      TituloPantalla(
+                        tr('Lista de la compra', 'Shopping list'),
                         centrado: true,
                       ),
                       const SizedBox(height: 32),
@@ -64,7 +65,7 @@ class CargaScreen extends StatelessWidget {
                               child: CircularProgressIndicator(
                                 value: sinAnimaciones ? 1 : null,
                                 strokeWidth: 6,
-                                semanticsLabel: 'Cargando',
+                                semanticsLabel: tr('Cargando', 'Loading'),
                               ),
                             ),
                             const Icon(
@@ -76,8 +77,11 @@ class CargaScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 32),
-                      const Text(
-                        'Toca la pantalla para continuar',
+                      Text(
+                        tr(
+                          'Toca la pantalla para continuar',
+                          'Tap the screen to continue',
+                        ),
                         textAlign: TextAlign.center,
                       ),
                     ],

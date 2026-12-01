@@ -16,6 +16,14 @@ class CorreccionMirada {
   static const _escalaMin = 0.5;
   static const _escalaMax = 3.0;
 
+  List<double> get valores => [ax, bx, ay, by];
+
+  static CorreccionMirada? deValores(List<dynamic> v) {
+    if (v.length != 4 || v.any((x) => x is! num)) return null;
+    final n = [for (final x in v) (x as num).toDouble()];
+    return CorreccionMirada(ax: n[0], bx: n[1], ay: n[2], by: n[3]);
+  }
+
   Offset aplicar(Offset p) => Offset(ax * p.dx + bx, ay * p.dy + by);
 
   /// La misma corrección, desplazada [d].

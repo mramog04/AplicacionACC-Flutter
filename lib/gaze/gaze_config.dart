@@ -16,8 +16,13 @@ abstract final class GazeConfig {
   /// del dwell se congela (no avanza mirando a otro sitio).
   static const Duration tiempoGracia = Duration(milliseconds: 400);
 
-  /// Tiempo mirando un control bloqueado para activarlo.
+  /// Tiempo mirando un control bloqueado para activarlo (por defecto; se
+  /// ajusta en Ajustes entre [dwellMinimo] y [dwellMaximo], de [pasoDwell]
+  /// en [pasoDwell]).
   static const Duration dwell = Duration(milliseconds: 1500);
+  static const Duration dwellMinimo = Duration(milliseconds: 1000);
+  static const Duration dwellMaximo = Duration(milliseconds: 3000);
+  static const Duration pasoDwell = Duration(milliseconds: 500);
 
   /// Mirada estable (añadido a la especificación). Sin esto, al saltar con
   /// la vista de un control a otro, la media móvil «barre» los controles
@@ -63,8 +68,9 @@ abstract final class GazeConfig {
   static const double separacionMirada = 72;
 
   /// Filas de las listas (listas, productos, resultados y casillas): más
-  /// altas y más separadas. Una cámara web con WebGazer se equivoca unos
-  /// 100–150 px, así que entre los centros de dos filas debe haber unos 250.
+  /// altas y más separadas. Con una cámara web la mirada se estima con un
+  /// error de unos 100–150 px (medido con WebGazer, ver las evidencias), así
+  /// que entre los centros de dos filas debe haber unos 250.
   static const double altoFilaMirada = 96;
   static const double separacionFilasMirada = 160;
 

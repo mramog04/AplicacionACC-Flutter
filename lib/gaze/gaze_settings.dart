@@ -1,25 +1,43 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../preferencias.dart';
+import 'almacen_local_stub.dart'
+    if (dart.library.js_interop) 'almacen_local_web.dart';
 import 'gaze_config.dart';
 import 'gaze_controller.dart';
 import 'gaze_correction.dart';
 import 'gaze_eyes.dart';
 import 'gaze_source.dart';
+import 'mediapipe_source_stub.dart'
+    if (dart.library.js_interop) 'mediapipe_source_web.dart';
 import 'sonido_stub.dart' if (dart.library.js_interop) 'sonido_web.dart';
-import 'webgazer_source_stub.dart'
-    if (dart.library.js_interop) 'webgazer_source_web.dart';
 
 enum FuenteMirada { raton, camara }
+
+/// Dónde se guarda la calibración: en web, el localStorage del navegador.
+/// Las pruebas usan uno en memoria.
+class AlmacenClaveValor {
+  const AlmacenClaveValor();
+  String? leer(String clave) => leerLocal(clave);
+  void guardar(String clave, String valor) => guardarLocal(clave, valor);
+  void borrar(String clave) => borrarLocal(clave);
+}
 
 /// Estado del modo «Control por mirada (experimental)». Desactivado por
 /// defecto; solo disponible en web.
 class GazeSettings extends ChangeNotifier {
-  GazeSettings({bool? disponible, GazeSource? camara})
-    : disponible = disponible ?? kIsWeb,
-      camara = camara ?? WebGazerGazeSource();
+  GazeSettings({
+    bool? disponible,
+    GazeSource? camara,
+    this.almacen = const AlmacenClaveValor(),
+  }) : disponible = disponible ?? kIsWeb,
+       camara = camara ?? MediaPipeGazeSource();
+
+  final AlmacenClaveValor almacen;
 
   /// Solo en Flutter web (los tests lo activan a mano).
   bool disponible;
@@ -62,6 +80,28 @@ class GazeSettings extends ChangeNotifier {
   set mostrarPuntero(bool v) {
     _mostrarPuntero = v;
     notifyListeners();
+  }
+
+  /// Tiempo mirando un botón para pulsarlo.
+  Duration get tiempoMirada => controlador.dwell;
+  set tiempoMirada(Duration v) {
+    final ms = v.inMilliseconds.clamp(
+      GazeConfig.dwellMinimo.inMilliseconds,
+      GazeConfig.dwellMaximo.inMilliseconds,
+    );
+    controlador.dwell = Duration(milliseconds: ms);
+    notifyListeners();
+  }
+
+  /// «1,5 segundos», «1 segundo»… para mostrar y leer.
+  String get textoTiempoMirada {
+    final s = controlador.dwell.inMilliseconds / 1000;
+    final numero = s == s.roundToDouble()
+        ? '${s.round()}'
+        : tr(s.toString().replaceAll('.', ','), s.toString());
+    return s == 1
+        ? tr('1 segundo', '1 second')
+        : tr('$numero segundos', '$numero seconds');
   }
 
   ModoMirada _modo = ModoMirada.mirar;
@@ -111,8 +151,29 @@ class GazeSettings extends ChangeNotifier {
     controlador
       ..reiniciar()
       ..dwellActivo = modoEfectivo != ModoMirada.dobleParpadeo
-      ..pausado = _calibrando || _enPausa;
+      ..pausado = _calibrando || _enPausa || _sinFoco;
     notifyListeners();
+  }
+
+  /// La página no tiene el foco (otra ventana o pestaña, minimizada…).
+  bool _sinFoco = false;
+  bool get sinFoco => _sinFoco;
+
+  /// Sin el foco no se usa la mirada: no se activa nada, no cuentan los
+  /// gestos de los ojos y la cámara deja de procesar (sigue encendida para
+  /// volver al instante). Al volver se empieza de cero: el dwell y los
+  /// gestos a medias no siguen.
+  void cambiarFoco({required bool conFoco}) {
+    if (conFoco == !_sinFoco) return;
+    _sinFoco = !conFoco;
+    _pausarCamara();
+    gestos.reiniciar();
+    ojosCerrados.value = false;
+    _aplicarModo();
+  }
+
+  void _pausarCamara() {
+    if (camara case final FuentePausable c) c.pausar(_sinFoco);
   }
 
   void _escucharOjos() {
@@ -122,6 +183,7 @@ class GazeSettings extends ChangeNotifier {
       ..reset()
       ..start();
     _subOjos = camara.aperturas.listen((a) {
+      if (_sinFoco) return;
       gestos.procesar(a, _relojOjos.elapsed);
       ojosCerrados.value = gestos.cerrados;
     });
@@ -237,6 +299,75 @@ class GazeSettings extends ChangeNotifier {
     }
   }
 
+  // --- Calibración guardada en el navegador ------------------------------
+
+  static const _claveCalibracion = 'lista_compra.mirada.calibracion';
+
+  /// Se ha recuperado la calibración guardada al encender la cámara.
+  bool calibracionRecuperada = false;
+
+  bool get hayCalibracionGuardada => almacen.leer(_claveCalibracion) != null;
+
+  /// Guarda la calibración actual (modelo de la cámara, corrección de
+  /// bordes, ojos cerrados y distancia) para el tamaño de pantalla actual.
+  /// Solo son números: nada de imagen.
+  void guardarCalibracion() {
+    if (camara case final FuenteCalibrable c when pantalla.isFinite) {
+      _guardar(c);
+    }
+  }
+
+  void _guardar(FuenteCalibrable c) {
+    final modelo = c.exportarCalibracion();
+    if (modelo == null) return;
+    almacen.guardar(
+      _claveCalibracion,
+      jsonEncode({
+        'v': 1,
+        'ancho': pantalla.width,
+        'alto': pantalla.height,
+        'modelo': modelo,
+        'correccion': correccion.valores,
+        'umbralOjos': gestos.detector.umbral,
+        'distancia': distanciaCalibrada,
+      }),
+    );
+    notifyListeners();
+  }
+
+  /// Recupera la calibración guardada si la ventana tiene el mismo tamaño
+  /// que al calibrar (si no, los puntos ya no caen en su sitio).
+  bool _restaurarCalibracion() {
+    final texto = almacen.leer(_claveCalibracion);
+    final c = camara;
+    if (texto == null || c is! FuenteCalibrable) return false;
+    final calibrable = c as FuenteCalibrable;
+    try {
+      final d = jsonDecode(texto) as Map<String, dynamic>;
+      final mismoTamano =
+          d['v'] == 1 &&
+          ((d['ancho'] as num) - pantalla.width).abs() <= 2 &&
+          ((d['alto'] as num) - pantalla.height).abs() <= 2;
+      final corr = CorreccionMirada.deValores(d['correccion'] as List);
+      if (!mismoTamano || corr == null) return false;
+      if (!calibrable.importarCalibracion(d['modelo'] as String)) {
+        return false;
+      }
+      correccion = corr;
+      gestos.detector.umbral = (d['umbralOjos'] as num?)?.toDouble();
+      distanciaCalibrada = (d['distancia'] as num?)?.toDouble();
+      return true;
+    } catch (_) {
+      return false; // guardado con otra versión o dañado
+    }
+  }
+
+  void olvidarCalibracion() {
+    almacen.borrar(_claveCalibracion);
+    calibracionRecuperada = false;
+    notifyListeners();
+  }
+
   /// Cambia de fuente. Si la cámara no está disponible, se queda con el
   /// ratón y guarda el motivo en [motivoSinCamara].
   Future<void> usarFuente(FuenteMirada nueva) async {
@@ -282,6 +413,8 @@ class GazeSettings extends ChangeNotifier {
     await raton.detener();
     _fuente = FuenteMirada.camara;
     esperandoCamara = false;
+    _pausarCamara(); // por si se perdió el foco mientras arrancaba
+    calibracionRecuperada = _restaurarCalibracion();
     controlador.escuchar(
       camara,
       ajustar: _corregir,

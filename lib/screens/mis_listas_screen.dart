@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../data/almacen.dart';
 import '../data/datos_ejemplo.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../router.dart';
 import '../theme.dart';
+import '../widgets/avisos.dart';
 import '../widgets/controles.dart';
 import '../widgets/pantalla_base.dart';
 
@@ -31,21 +33,26 @@ class MisListasScreen extends StatelessWidget {
       builder: (context, _) {
         final listas = almacen.listas;
         return PantallaBase(
-          titulo: 'Mis listas',
+          titulo: tr('Mis listas', 'My lists'),
           botonDerecho: GazeTarget(
-            etiqueta: 'Ajustes',
+            etiqueta: tr('Ajustes', 'Settings'),
             alActivar: () => context.push(Rutas.ajustes),
             child: OutlinedButton.icon(
               onPressed: () => context.push(Rutas.ajustes),
               icon: const Icon(Icons.settings),
-              label: const Text('Ajustes'),
+              label: Text(tr('Ajustes', 'Settings')),
             ),
           ),
           margenInferior: huecoFinal,
           contenido: [
+            if (almacen.ultimaBorrada case final borrada?)
+              _AvisoBorrada(lista: borrada),
             if (listas.isEmpty)
-              const Text(
-                'Aún no tienes listas. Usa «Añadir lista» para crear una.',
+              Text(
+                tr(
+                  'Aún no tienes listas. Usa «Añadir lista» para crear una.',
+                  'You have no lists yet. Use “Add list” to create one.',
+                ),
               ),
             for (final lista in listas)
               BotonFila(
@@ -63,7 +70,7 @@ class MisListasScreen extends StatelessWidget {
 
   Widget _botonAnadir(BuildContext context) {
     return GazeTarget(
-      etiqueta: 'Añadir lista',
+      etiqueta: tr('Añadir lista', 'Add list'),
       alActivar: () => context.go(Rutas.nuevaLista),
       child: FilledButton(
         onPressed: () => context.go(Rutas.nuevaLista),
@@ -71,12 +78,81 @@ class MisListasScreen extends StatelessWidget {
           minimumSize: const Size.square(_ladoBotonAnadir),
           padding: const EdgeInsets.all(12),
         ),
-        child: const Column(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add, size: 32),
-            SizedBox(height: 4),
-            Text('Añadir lista', textAlign: TextAlign.center),
+            const Icon(Icons.add, size: 32),
+            const SizedBox(height: 4),
+            Text(tr('Añadir lista', 'Add list'), textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Aviso de lista borrada con «Deshacer». No desaparece solo (sin límite de
+/// tiempo): se quita al deshacer o con el siguiente cambio. Es un control
+/// más, así que con el modo mirada queda separado de las filas.
+class _AvisoBorrada extends StatelessWidget implements ControlDeMirada {
+  const _AvisoBorrada({required this.lista});
+
+  final ListaCompra lista;
+
+  void _deshacer(BuildContext context) {
+    final recuperada = almacen.deshacerBorrado();
+    if (recuperada != null) {
+      mostrarAviso(
+        context,
+        tr(
+          'Lista «${recuperada.nombre}» recuperada.',
+          'List “${recuperada.nombre}” restored.',
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = tr(
+      'Lista «${lista.nombre}» borrada.',
+      'List “${lista.nombre}” deleted.',
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: AppColors.bordeControles,
+          width: AppSizes.bordeControl,
+        ),
+        borderRadius: BorderRadius.circular(AppSizes.radio),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Wrap(
+          spacing: AppSizes.margen,
+          runSpacing: AppSizes.separacion,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            RegionViva(
+              mensaje: texto,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.delete_outline),
+                  const SizedBox(width: AppSizes.separacion),
+                  Flexible(child: Text(texto)),
+                ],
+              ),
+            ),
+            GazeTarget(
+              etiqueta: tr('Deshacer', 'Undo'),
+              alActivar: () => _deshacer(context),
+              child: OutlinedButton.icon(
+                onPressed: () => _deshacer(context),
+                icon: const Icon(Icons.undo),
+                label: Text(tr('Deshacer', 'Undo')),
+              ),
+            ),
           ],
         ),
       ),
