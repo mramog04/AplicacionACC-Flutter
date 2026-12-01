@@ -6,6 +6,7 @@ import '../data/datos_ejemplo.dart';
 import '../gaze/gaze_config.dart';
 import '../gaze/gaze_settings.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
@@ -52,13 +53,19 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
   bool get _enLista => _linea != null;
 
   void _confirmar(Producto p) {
-    final texto = '${contarUnidades(_unidades)} de ${p.nombre}';
+    final texto = tr(
+      '${contarUnidades(_unidades)} de ${p.nombre}',
+      '${contarUnidades(_unidades)} of ${p.nombre}',
+    );
     if (_enLista) {
       almacen.fijarUnidades(widget.idLista, p.id, _unidades);
-      mostrarAviso(context, 'Guardado: $texto.');
+      mostrarAviso(context, tr('Guardado: $texto.', 'Saved: $texto.'));
     } else {
       almacen.anadirProducto(widget.idLista, p, _unidades);
-      mostrarAviso(context, 'Añadido a la lista: $texto.');
+      mostrarAviso(
+        context,
+        tr('Añadido a la lista: $texto.', 'Added to the list: $texto.'),
+      );
     }
     context.go(Rutas.lista(widget.idLista));
   }
@@ -84,10 +91,17 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
     if (producto == null || lista == null) {
       return PantallaBase(
         titulo: producto == null
-            ? 'Producto no encontrado'
-            : 'Lista no encontrada',
+            ? tr('Producto no encontrado', 'Product not found')
+            : tr('Lista no encontrada', 'List not found'),
         botonIzquierdo: atras,
-        contenido: const [Text('No existe ese producto o esa lista.')],
+        contenido: [
+          Text(
+            tr(
+              'No existe ese producto o esa lista.',
+              'That product or list does not exist.',
+            ),
+          ),
+        ],
       );
     }
 
@@ -105,8 +119,12 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
               const SizedBox(width: AppSizes.separacion),
               Expanded(
                 child: Text(
-                  'Ya está en «${lista.nombre}» con '
-                  '${contarUnidades(_linea!.unidades)}.',
+                  tr(
+                    'Ya está en «${lista.nombre}» con '
+                        '${contarUnidades(_linea!.unidades)}.',
+                    'Already in “${lista.nombre}” with '
+                        '${contarUnidades(_linea.unidades)}.',
+                  ),
                 ),
               ),
             ],
@@ -138,7 +156,7 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
             ],
           ),
         ),
-        const Center(child: Subtitulo('Unidades')),
+        Center(child: Subtitulo(tr('Unidades', 'Units'))),
         const SizedBox(height: AppSizes.separacion),
         // Con el modo mirada: centrado, botones más grandes y tan separados
         // como permita el ancho.
@@ -176,7 +194,7 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
           const SizedBox(height: 4),
           // Explica con texto por qué «−» está deshabilitado.
           Text(
-            'Mínimo: 1 unidad.',
+            tr('Mínimo: 1 unidad.', 'Minimum: 1 unit.'),
             style: textos.bodySmall,
             textAlign: TextAlign.center,
           ),
@@ -195,11 +213,17 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
         ),
       ],
       barraInferior: GazeTarget(
-        etiqueta: _enLista ? 'Guardar unidades' : 'Añadir a la lista',
+        etiqueta: _enLista
+            ? tr('Guardar unidades', 'Save units')
+            : tr('Añadir a la lista', 'Add to the list'),
         alActivar: () => _confirmar(producto),
         child: FilledButton(
           onPressed: () => _confirmar(producto),
-          child: Text(_enLista ? 'Guardar unidades' : 'Añadir a la lista'),
+          child: Text(
+            _enLista
+                ? tr('Guardar unidades', 'Save units')
+                : tr('Añadir a la lista', 'Add to the list'),
+          ),
         ),
       ),
     );
@@ -218,11 +242,15 @@ class _Cabecera extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final datos = [
-      ('Marca', producto.marca, false),
-      ('Formato', producto.formato, false),
-      ('Precio', formatearPrecio(producto.precio), true),
+      (tr('Marca', 'Brand'), producto.marca, false),
+      (tr('Formato', 'Format'), producto.formato, false),
+      (tr('Precio', 'Price'), formatearPrecio(producto.precio), true),
     ];
-    final descripcion = ('Descripción', producto.descripcion, false);
+    final descripcion = (
+      tr('Descripción', 'Description'),
+      producto.descripcion,
+      false,
+    );
     final textoGrande = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     return LayoutBuilder(
       builder: (context, zona) {

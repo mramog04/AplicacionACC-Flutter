@@ -7,6 +7,7 @@ import '../gaze/gaze_eyes.dart';
 import '../gaze/gaze_settings.dart';
 import '../gaze/sonido_stub.dart'
     if (dart.library.js_interop) '../gaze/sonido_web.dart';
+import '../preferencias.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
@@ -189,30 +190,64 @@ class _CalibracionScreenState extends State<CalibracionScreen> {
 
   String get _instruccion {
     if (!_empezada) {
-      return 'Siéntate de frente, con luz delante, y mantén la misma postura '
-          'durante toda la calibración y después.';
+      return tr(
+        'Siéntate de frente, con luz delante, y mantén la misma postura '
+            'durante toda la calibración y después.',
+        'Sit facing the screen, with light in front of you, and keep the '
+            'same posture during the whole calibration and afterwards.',
+      );
     }
     if (_terminada) {
       return _pares.length < 3
-          ? 'Calibración terminada, pero no se ha detectado bien tu mirada. '
-                'Comprueba la luz y que se te vea la cara, y repítela.'
+          ? tr(
+              'Calibración terminada, pero no se ha detectado bien tu '
+                  'mirada. Comprueba la luz y que se te vea la cara, y '
+                  'repítela.',
+              'Calibration finished, but your gaze was not detected well. '
+                  'Check the light and that your face is visible, and repeat '
+                  'it.',
+            )
           : mirada.gestos.detector.umbral == null
-          ? 'Calibración terminada. No se distinguen bien tus ojos cerrados: '
-                'los modos que los usan pueden fallar.'
-          : 'Calibración terminada.';
+          ? tr(
+              'Calibración terminada. No se distinguen bien tus ojos '
+                  'cerrados: los modos que los usan pueden fallar.',
+              'Calibration finished. Your closed eyes cannot be told apart '
+                  'well: the modes that use them may fail.',
+            )
+          : tr('Calibración terminada.', 'Calibration finished.');
     }
     if (!_enClics && !_enAjuste) {
-      return 'Cierra los ojos y no los abras hasta oír el pitido.';
+      return tr(
+        'Cierra los ojos y no los abras hasta oír el pitido.',
+        'Close your eyes and do not open them until you hear the beep.',
+      );
     }
     if (!_enClics) {
-      return 'Ajuste de bordes, ${_ajuste + 1} de '
-          '${CalibracionScreen.puntosAjuste.length}: mira el círculo sin '
-          'hacer clic ni mover la cabeza.';
+      final n = _ajuste + 1;
+      final total = CalibracionScreen.puntosAjuste.length;
+      return tr(
+        'Ajuste de bordes, $n de $total: mira el círculo sin hacer clic ni '
+            'mover la cabeza.',
+        'Edge adjustment, $n of $total: look at the circle without clicking '
+            'or moving your head.',
+      );
     }
     final faltan = CalibracionScreen.clicsPorPunto - _clics;
-    return 'Punto ${_punto + 1} de ${CalibracionScreen.puntos.length}: '
-        'mira el círculo y haz clic en él. '
-        '${faltan == 1 ? 'Falta 1 clic' : 'Faltan $faltan clics'}.';
+    final n = _punto + 1;
+    final total = CalibracionScreen.puntos.length;
+    return faltan == 1
+        ? tr(
+            'Punto $n de $total: mira el círculo y haz clic en él. Falta 1 '
+                'clic.',
+            'Point $n of $total: look at the circle and click on it. 1 '
+                'click left.',
+          )
+        : tr(
+            'Punto $n de $total: mira el círculo y haz clic en él. Faltan '
+                '$faltan clics.',
+            'Point $n of $total: look at the circle and click on it. '
+                '$faltan clicks left.',
+          );
   }
 
   @override
@@ -237,7 +272,10 @@ class _CalibracionScreenState extends State<CalibracionScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const TituloPantalla('Calibración', centrado: true),
+                  TituloPantalla(
+                    tr('Calibración', 'Calibration'),
+                    centrado: true,
+                  ),
                   const SizedBox(height: AppSizes.separacion),
                   RegionViva(
                     mensaje: _instruccion,
@@ -250,13 +288,15 @@ class _CalibracionScreenState extends State<CalibracionScreen> {
                     const SizedBox(height: AppSizes.margen),
                     FilledButton(
                       onPressed: _empezar,
-                      child: const Text('Empezar'),
+                      child: Text(tr('Empezar', 'Start')),
                     ),
                     const SizedBox(height: AppSizes.margen),
                   ],
                   BotonAtras(
                     alternativa: Rutas.ajustes,
-                    texto: _terminada ? 'Volver a Ajustes' : 'Cancelar',
+                    texto: _terminada
+                        ? tr('Volver a Ajustes', 'Back to Settings')
+                        : tr('Cancelar', 'Cancel'),
                   ),
                 ],
               ),
@@ -292,7 +332,10 @@ class _Punto extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Punto de calibración, faltan $clicsQueFaltan clics',
+      label: tr(
+        'Punto de calibración, faltan $clicsQueFaltan clics',
+        'Calibration point, $clicsQueFaltan clicks left',
+      ),
       excludeSemantics: true,
       onTap: alPulsar,
       child: FilledButton(

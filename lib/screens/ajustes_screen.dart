@@ -5,6 +5,7 @@ import '../gaze/gaze_config.dart';
 import '../gaze/gaze_eyes.dart';
 import '../gaze/gaze_settings.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
@@ -12,9 +13,9 @@ import '../widgets/controles.dart';
 import '../widgets/indicador_distancia.dart';
 import '../widgets/pantalla_base.dart';
 
-/// 7. Ajustes: idioma y tamaño de texto (solo maqueta: la selección se
-/// guarda en el estado de la pantalla y no se aplica todavía) y el control
-/// por mirada experimental (solo web, desactivado por defecto).
+/// 7. Ajustes: idioma y tamaño de texto (se aplican al momento a toda la
+/// app y se guardan en el navegador) y el control por mirada experimental
+/// (solo web, desactivado por defecto).
 class AjustesScreen extends StatefulWidget {
   const AjustesScreen({super.key});
 
@@ -23,40 +24,37 @@ class AjustesScreen extends StatefulWidget {
 }
 
 class _AjustesScreenState extends State<AjustesScreen> {
-  String _idioma = 'es';
-  String _tamano = 'sistema';
-
-  static const _idiomas = {'es': 'Español', 'en': 'English'};
-  static const _tamanos = {
-    'sistema': 'Según el sistema',
-    'grande': 'Grande (150 %)',
-    'muy_grande': 'Muy grande (200 %)',
-  };
-
   @override
   Widget build(BuildContext context) {
     return PantallaBase(
-      titulo: 'Ajustes',
+      titulo: tr('Ajustes', 'Settings'),
       botonIzquierdo: const BotonAtras(alternativa: Rutas.misListas),
       separacion: 0,
       contenido: [
-        const Subtitulo('Idioma'),
+        Subtitulo(tr('Idioma', 'Language')),
         const SizedBox(height: AppSizes.separacion),
-        _GrupoOpciones(
-          opciones: _idiomas,
-          valor: _idioma,
-          alCambiar: (v) => setState(() => _idioma = v),
+        ListenableBuilder(
+          listenable: preferencias,
+          builder: (context, _) => _GrupoOpciones(
+            opciones: {for (final i in Idioma.values) i.name: i.nombre},
+            valor: preferencias.idioma.name,
+            alCambiar: (v) => preferencias.idioma = Idioma.values.byName(v),
+          ),
         ),
         const SizedBox(height: AppSizes.margen * 2),
-        const Subtitulo('Tamaño de texto'),
+        Subtitulo(tr('Tamaño de texto', 'Text size')),
         const SizedBox(height: AppSizes.separacion),
-        _GrupoOpciones(
-          opciones: _tamanos,
-          valor: _tamano,
-          alCambiar: (v) => setState(() => _tamano = v),
+        ListenableBuilder(
+          listenable: preferencias,
+          builder: (context, _) => _GrupoOpciones(
+            opciones: {for (final t in TamanoTexto.values) t.name: t.nombre},
+            valor: preferencias.tamano.name,
+            alCambiar: (v) =>
+                preferencias.tamano = TamanoTexto.values.byName(v),
+          ),
         ),
         const SizedBox(height: AppSizes.margen * 2),
-        const Subtitulo('Control por mirada'),
+        Subtitulo(tr('Control por mirada', 'Gaze control')),
         const SizedBox(height: AppSizes.separacion),
         ListenableBuilder(
           listenable: mirada,
@@ -73,24 +71,34 @@ class _AjustesScreenState extends State<AjustesScreen> {
       final acepta = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Uso de la cámara'),
-          content: const Text(
-            'Para estimar hacia dónde miras, la app usa la cámara con '
-            'MediaPipe. El vídeo se procesa solo en este navegador: no se '
-            'graba, no se guarda y no sale del dispositivo. Lo único que se '
-            'guarda, en este navegador, es la calibración (unos números); '
-            'puedes borrarla y desactivar la cámara cuando quieras desde '
-            'Ajustes.',
+          title: Text(tr('Uso de la cámara', 'Camera use')),
+          content: Text(
+            tr(
+              'Para estimar hacia dónde miras, la app usa la cámara con '
+                  'MediaPipe. El vídeo se procesa solo en este navegador: no '
+                  'se graba, no se guarda y no sale del dispositivo. Lo único '
+                  'que se guarda, en este navegador, es la calibración (unos '
+                  'números); puedes borrarla y desactivar la cámara cuando '
+                  'quieras desde Ajustes.',
+              'To estimate where you are looking, the app uses the camera '
+                  'with MediaPipe. The video is processed only in this '
+                  'browser: it is not recorded, not stored and never leaves '
+                  'the device. The only thing stored, in this browser, is the '
+                  'calibration (a few numbers); you can delete it and turn '
+                  'the camera off at any time from Settings.',
+            ),
           ),
           actionsOverflowButtonSpacing: AppSizes.separacion,
           actions: [
             OutlinedButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancelar'),
+              child: Text(tr('Cancelar', 'Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Aceptar y usar la cámara'),
+              child: Text(
+                tr('Aceptar y usar la cámara', 'Accept and use the camera'),
+              ),
             ),
           ],
         ),
@@ -108,9 +116,12 @@ class _SeccionMirada extends StatelessWidget {
 
   final VoidCallback alElegirCamara;
 
-  static const _fuentes = {
-    'raton': 'Ratón con temblor simulado (pruebas)',
-    'camara': 'Cámara',
+  static Map<String, String> get _fuentes => {
+    'raton': tr(
+      'Ratón con temblor simulado (pruebas)',
+      'Mouse with simulated tremor (testing)',
+    ),
+    'camara': tr('Cámara', 'Camera'),
   };
 
   @override
@@ -128,17 +139,29 @@ class _SeccionMirada extends StatelessWidget {
       children: [
         if (!mirada.disponible) ...[
           Text(
-            'Solo disponible en la versión web (navegador).',
+            tr(
+              'Solo disponible en la versión web (navegador).',
+              'Only available in the web version (browser).',
+            ),
             style: textos.bodySmall,
           ),
           const SizedBox(height: AppSizes.separacion),
         ],
         AnilloFoco(
           child: SwitchListTile(
-            title: const Text('Control por mirada (experimental)'),
+            title: Text(
+              tr(
+                'Control por mirada (experimental)',
+                'Gaze control (experimental)',
+              ),
+            ),
             subtitle: Text(
-              'Activa un botón mirándolo durante '
-              '${mirada.textoTiempoMirada}.',
+              tr(
+                'Activa un botón mirándolo durante '
+                    '${mirada.textoTiempoMirada}.',
+                'Activates a button when you look at it for '
+                    '${mirada.textoTiempoMirada}.',
+              ),
             ),
             value: mirada.activo,
             onChanged: mirada.disponible ? mirada.activar : null,
@@ -147,7 +170,10 @@ class _SeccionMirada extends StatelessWidget {
         ),
         if (mirada.activo) ...[
           const SizedBox(height: AppSizes.margen),
-          Text('Fuente de la mirada', style: textos.titleSmall),
+          Text(
+            tr('Fuente de la mirada', 'Gaze source'),
+            style: textos.titleSmall,
+          ),
           const SizedBox(height: AppSizes.separacion),
           _GrupoOpciones(
             opciones: _fuentes,
@@ -162,21 +188,28 @@ class _SeccionMirada extends StatelessWidget {
           if (mirada.esperandoCamara) ...[
             const SizedBox(height: AppSizes.separacion),
             // Estado de carga: se ve (indicador + texto) y se anuncia.
-            const RegionViva(
-              mensaje:
-                  'Esperando el permiso de la cámara. Mientras tanto se usa '
-                  'el ratón.',
+            RegionViva(
+              mensaje: tr(
+                'Esperando el permiso de la cámara. Mientras tanto se usa '
+                    'el ratón.',
+                'Waiting for camera permission. The mouse is used '
+                    'meanwhile.',
+              ),
               child: Row(
                 children: [
-                  SizedBox.square(
+                  const SizedBox.square(
                     dimension: 24,
                     child: CircularProgressIndicator(strokeWidth: 3),
                   ),
-                  SizedBox(width: AppSizes.separacion),
+                  const SizedBox(width: AppSizes.separacion),
                   Expanded(
                     child: Text(
-                      'Esperando el permiso de la cámara… Mientras tanto '
-                      'se usa el ratón.',
+                      tr(
+                        'Esperando el permiso de la cámara… Mientras tanto '
+                            'se usa el ratón.',
+                        'Waiting for camera permission… The mouse is used '
+                            'meanwhile.',
+                      ),
                     ),
                   ),
                 ],
@@ -186,17 +219,25 @@ class _SeccionMirada extends StatelessWidget {
           if (mirada.motivoSinCamara != null) ...[
             const SizedBox(height: AppSizes.separacion),
             RegionViva(
-              mensaje:
-                  'No se puede usar la cámara: ${mirada.motivoSinCamara} '
-                  'Se usa el ratón.',
+              mensaje: tr(
+                'No se puede usar la cámara: ${mirada.motivoSinCamara} '
+                    'Se usa el ratón.',
+                'The camera cannot be used: ${mirada.motivoSinCamara} '
+                    'The mouse is used instead.',
+              ),
               child: Row(
                 children: [
                   const Icon(Icons.error_outline, color: AppColors.error),
                   const SizedBox(width: AppSizes.separacion),
                   Expanded(
                     child: Text(
-                      'No se puede usar la cámara: '
-                      '${mirada.motivoSinCamara} Se usa el ratón.',
+                      tr(
+                        'No se puede usar la cámara: '
+                            '${mirada.motivoSinCamara} Se usa el ratón.',
+                        'The camera cannot be used: '
+                            '${mirada.motivoSinCamara} The mouse is used '
+                            'instead.',
+                      ),
                     ),
                   ),
                 ],
@@ -204,7 +245,10 @@ class _SeccionMirada extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSizes.margen),
-          Text('Cómo se pulsan los botones', style: textos.titleSmall),
+          Text(
+            tr('Cómo se pulsan los botones', 'How buttons are pressed'),
+            style: textos.titleSmall,
+          ),
           const SizedBox(height: AppSizes.separacion),
           _GrupoOpciones(
             opciones: {for (final m in ModoMirada.values) m.name: m.nombre},
@@ -227,29 +271,48 @@ class _SeccionMirada extends StatelessWidget {
                     const SizedBox(width: AppSizes.separacion),
                     Expanded(
                       child: Text(
-                        'La cámara ve tus ojos: '
-                        '${cerrados ? 'cerrados' : 'abiertos'}.',
+                        cerrados
+                            ? tr(
+                                'La cámara ve tus ojos: cerrados.',
+                                'The camera sees your eyes: closed.',
+                              )
+                            : tr(
+                                'La cámara ve tus ojos: abiertos.',
+                                'The camera sees your eyes: open.',
+                              ),
                       ),
                     ),
                   ],
                 ),
               )
             else
-              const Text(
-                'Este modo necesita la cámara. Con el ratón se usa «Mirar».',
+              Text(
+                tr(
+                  'Este modo necesita la cámara. Con el ratón se usa «Mirar».',
+                  'This mode needs the camera. With the mouse, “Look” is '
+                      'used.',
+                ),
               ),
           ],
           if (mirada.modo != ModoMirada.dobleParpadeo) ...[
             const SizedBox(height: AppSizes.margen),
-            Text('Tiempo mirando para pulsar', style: textos.titleSmall),
+            Text(
+              tr('Tiempo mirando para pulsar', 'Looking time to press'),
+              style: textos.titleSmall,
+            ),
             const SizedBox(height: AppSizes.separacion),
             const _AjusteTiempo(),
           ],
           const SizedBox(height: AppSizes.margen),
           AnilloFoco(
             child: SwitchListTile(
-              title: const Text('Mostrar puntero de mirada'),
-              subtitle: const Text('Un punto rojo marca dónde estás mirando.'),
+              title: Text(tr('Mostrar puntero de mirada', 'Show gaze pointer')),
+              subtitle: Text(
+                tr(
+                  'Un punto rojo marca dónde estás mirando.',
+                  'A red dot marks where you are looking.',
+                ),
+              ),
               value: mirada.mostrarPuntero,
               onChanged: (v) => mirada.mostrarPuntero = v,
               shape: borde,
@@ -258,7 +321,10 @@ class _SeccionMirada extends StatelessWidget {
           const SizedBox(height: AppSizes.margen),
           if (mirada.fuente == FuenteMirada.raton) ...[
             Text(
-              'Temblor simulado: ${mirada.ruidoRaton.round()} px',
+              tr(
+                'Temblor simulado: ${mirada.ruidoRaton.round()} px',
+                'Simulated tremor: ${mirada.ruidoRaton.round()} px',
+              ),
               style: textos.titleSmall,
             ),
             Slider(
@@ -266,42 +332,69 @@ class _SeccionMirada extends StatelessWidget {
               max: 150,
               divisions: 15,
               label: '${mirada.ruidoRaton.round()} px',
-              semanticFormatterCallback: (v) => '${v.round()} píxeles',
+              semanticFormatterCallback: (v) =>
+                  tr('${v.round()} píxeles', '${v.round()} pixels'),
               onChanged: (v) => mirada.ruidoRaton = v,
             ),
           ] else ...[
-            const Text(
-              'Si la mirada se desvía: mira el puntero del ratón y, sin dejar '
-              'de mirarlo, haz Ctrl + clic. Sirve en cualquier pantalla. Si '
-              'se desvía distinto en cada zona, calibra de nuevo.',
+            Text(
+              tr(
+                'Si la mirada se desvía: mira el puntero del ratón y, sin '
+                    'dejar de mirarlo, haz Ctrl + clic. Sirve en cualquier '
+                    'pantalla. Si se desvía distinto en cada zona, calibra de '
+                    'nuevo.',
+                'If the gaze drifts: look at the mouse pointer and, while '
+                    'still looking at it, press Ctrl + click. It works on any '
+                    'screen. If it drifts differently in each area, calibrate '
+                    'again.',
+              ),
             ),
             const SizedBox(height: AppSizes.margen),
-            Text('Distancia a la cámara', style: textos.titleSmall),
+            Text(
+              tr('Distancia a la cámara', 'Distance to the camera'),
+              style: textos.titleSmall,
+            ),
             const IndicadorDistancia(),
             const SizedBox(height: AppSizes.margen),
             OutlinedButton.icon(
               onPressed: () => context.push(Rutas.calibracion),
               icon: const Icon(Icons.center_focus_strong),
-              label: const Text('Calibrar (9 puntos)'),
+              label: Text(tr('Calibrar (9 puntos)', 'Calibrate (9 points)')),
             ),
             if (mirada.hayCalibracionGuardada) ...[
               const SizedBox(height: AppSizes.separacion),
               Text(
                 mirada.calibracionRecuperada
-                    ? 'Se está usando la calibración guardada en este '
-                          'navegador.'
-                    : 'Hay una calibración guardada en este navegador. Se usa '
-                          'al encender la cámara si la ventana tiene el mismo '
-                          'tamaño que al calibrar.',
+                    ? tr(
+                        'Se está usando la calibración guardada en este '
+                            'navegador.',
+                        'The calibration saved in this browser is being used.',
+                      )
+                    : tr(
+                        'Hay una calibración guardada en este navegador. Se '
+                            'usa al encender la cámara si la ventana tiene el '
+                            'mismo tamaño que al calibrar.',
+                        'There is a calibration saved in this browser. It is '
+                            'used when the camera is turned on if the window '
+                            'has the same size as when calibrating.',
+                      ),
               ),
               SizedBox(height: mirada.separacionBotones),
               GazeTarget(
-                etiqueta: 'Olvidar calibración guardada',
+                etiqueta: tr(
+                  'Olvidar calibración guardada',
+                  'Forget saved calibration',
+                ),
                 alActivar: mirada.olvidarCalibracion,
                 child: OutlinedButton.icon(
                   onPressed: mirada.olvidarCalibracion,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Olvidar calibración guardada'),
+                  label: Text(
+                    tr(
+                      'Olvidar calibración guardada',
+                      'Forget saved calibration',
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -346,17 +439,20 @@ class _AjusteTiempo extends StatelessWidget {
       runSpacing: mirada.separacionBotones,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        boton('Menos tiempo', Icons.remove, menos),
+        boton(tr('Menos tiempo', 'Less time'), Icons.remove, menos),
         // Región viva: al cambiarlo se anuncia el valor nuevo.
         RegionViva(
-          mensaje: 'Tiempo para pulsar: ${mirada.textoTiempoMirada}',
+          mensaje: tr(
+            'Tiempo para pulsar: ${mirada.textoTiempoMirada}',
+            'Time to press: ${mirada.textoTiempoMirada}',
+          ),
           anunciarAlAparecer: false,
           child: Text(
             mirada.textoTiempoMirada,
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-        boton('Más tiempo', Icons.add, mas),
+        boton(tr('Más tiempo', 'More time'), Icons.add, mas),
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/almacen.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../router.dart';
 import '../widgets/avisos.dart';
 import '../widgets/controles.dart';
@@ -21,7 +22,8 @@ class _NuevaListaScreenState extends State<NuevaListaScreen> {
   final _nombre = TextEditingController();
   String? _error;
 
-  static const errorNombreVacio = 'Escribe un nombre para la lista.';
+  static String get errorNombreVacio =>
+      tr('Escribe un nombre para la lista.', 'Type a name for the list.');
 
   @override
   void dispose() {
@@ -40,23 +42,26 @@ class _NuevaListaScreenState extends State<NuevaListaScreen> {
       return;
     }
     final lista = almacen.crearLista(nombre);
-    mostrarAviso(context, 'Lista «$nombre» creada.');
+    mostrarAviso(
+      context,
+      tr('Lista «$nombre» creada.', 'List “$nombre” created.'),
+    );
     context.go(Rutas.lista(lista.id));
   }
 
   @override
   Widget build(BuildContext context) {
     return PantallaBase(
-      titulo: 'Nueva lista',
-      botonIzquierdo: const BotonAtras(
+      titulo: tr('Nueva lista', 'New list'),
+      botonIzquierdo: BotonAtras(
         alternativa: Rutas.misListas,
-        texto: 'Cancelar',
+        texto: tr('Cancelar', 'Cancel'),
       ),
       separacion: 0,
       contenido: [
         CampoTexto(
-          etiqueta: 'Nombre de la lista',
-          pista: 'Por ejemplo: Compra semanal',
+          etiqueta: tr('Nombre de la lista', 'List name'),
+          pista: tr('Por ejemplo: Compra semanal', 'For example: Weekly shop'),
           controller: _nombre,
           error: _error,
           autofocus: true,
@@ -68,11 +73,11 @@ class _NuevaListaScreenState extends State<NuevaListaScreen> {
         ),
       ],
       barraInferior: GazeTarget(
-        etiqueta: 'Crear lista',
+        etiqueta: tr('Crear lista', 'Create list'),
         alActivar: _crear,
         child: FilledButton(
           onPressed: _crear,
-          child: const Text('Crear lista'),
+          child: Text(tr('Crear lista', 'Create list')),
         ),
       ),
     );

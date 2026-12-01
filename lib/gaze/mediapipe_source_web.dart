@@ -3,6 +3,7 @@ import 'dart:js_interop';
 
 import 'package:flutter/painting.dart';
 
+import '../preferencias.dart';
 import 'cargar_script_web.dart';
 import 'gaze_distance.dart';
 import 'gaze_source.dart';
@@ -56,7 +57,10 @@ class MediaPipeGazeSource
   Future<void> _arrancar() async {
     if (!_contextoSeguro) {
       throw FuenteNoDisponible(
-        'La cámara solo se puede usar desde https o localhost.',
+        tr(
+          'La cámara solo se puede usar desde https o localhost.',
+          'The camera can only be used from https or localhost.',
+        ),
       );
     }
     if (_mp == null) await cargarScript('mediapipe_gaze.js');
@@ -85,18 +89,27 @@ class MediaPipeGazeSource
 
   static String _motivo(String error) {
     if (error.contains('NotAllowedError')) {
-      return 'Permiso de cámara denegado.';
+      return tr('Permiso de cámara denegado.', 'Camera permission denied.');
     }
     if (error.contains('NotFoundError') ||
         error.contains('OverconstrainedError')) {
-      return 'No se ha encontrado una cámara compatible.';
+      return tr(
+        'No se ha encontrado una cámara compatible.',
+        'No compatible camera was found.',
+      );
     }
     if (error.contains('NotReadableError')) {
-      return 'La cámara está ocupada por otra aplicación.';
+      return tr(
+        'La cámara está ocupada por otra aplicación.',
+        'The camera is being used by another application.',
+      );
     }
     final corto = error.split('\n').first;
-    return 'MediaPipe no ha podido arrancar '
-        '(${corto.length > 100 ? corto.substring(0, 100) : corto}).';
+    final detalle = corto.length > 100 ? corto.substring(0, 100) : corto;
+    return tr(
+      'MediaPipe no ha podido arrancar ($detalle).',
+      'MediaPipe could not start ($detalle).',
+    );
   }
 
   @override

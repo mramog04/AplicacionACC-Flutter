@@ -1,24 +1,34 @@
 import 'gaze_config.dart';
+import '../preferencias.dart';
 
 /// Cómo se pulsan los botones con la mirada.
 enum ModoMirada {
-  mirar(
-    'Mirar',
-    'Se pulsa el botón que miras durante el tiempo elegido más abajo.',
-  ),
-  pausaOjos(
-    'Mirar, con pausa',
-    'Cierra los ojos casi un segundo, hasta oír el pitido, para poder mirar '
-        'sin pulsar nada. Repítelo para volver a pulsar.',
-  ),
-  dobleParpadeo(
-    'Doble parpadeo',
-    'Se pulsa el botón que miras al parpadear dos veces seguidas, rápido.',
-  );
+  mirar,
+  pausaOjos,
+  dobleParpadeo;
 
-  const ModoMirada(this.nombre, this.ayuda);
-  final String nombre;
-  final String ayuda;
+  String get nombre => switch (this) {
+    mirar => tr('Mirar', 'Look'),
+    pausaOjos => tr('Mirar, con pausa', 'Look, with pause'),
+    dobleParpadeo => tr('Doble parpadeo', 'Double blink'),
+  };
+
+  String get ayuda => switch (this) {
+    mirar => tr(
+      'Se pulsa el botón que miras durante el tiempo elegido más abajo.',
+      'The button you look at for the time chosen below is pressed.',
+    ),
+    pausaOjos => tr(
+      'Cierra los ojos casi un segundo, hasta oír el pitido, para poder '
+          'mirar sin pulsar nada. Repítelo para volver a pulsar.',
+      'Close your eyes for almost a second, until you hear the beep, to '
+          'look around without pressing anything. Repeat it to press again.',
+    ),
+    dobleParpadeo => tr(
+      'Se pulsa el botón que miras al parpadear dos veces seguidas, rápido.',
+      'The button you look at is pressed when you blink twice quickly.',
+    ),
+  };
 
   bool get usaOjos => this != mirar;
 }

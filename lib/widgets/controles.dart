@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 
 import '../gaze/gaze_config.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../theme.dart';
 import 'imagen_producto.dart';
 
@@ -238,7 +239,7 @@ class SelectorUnidades extends StatelessWidget {
           enOrden(
             0,
             _BotonIcono(
-              etiqueta: 'Disminuir unidades',
+              etiqueta: tr('Disminuir unidades', 'Decrease units'),
               icono: Icons.remove,
               alPulsar: puedeBajar ? bajar : null,
               estilo: estiloBoton,
@@ -247,7 +248,7 @@ class SelectorUnidades extends StatelessWidget {
           enOrden(
             1,
             Semantics(
-              label: 'Unidades',
+              label: tr('Unidades', 'Units'),
               value: '$valor',
               increasedValue: '${valor + 1}',
               decreasedValue: puedeBajar ? '${valor - 1}' : null,
@@ -275,7 +276,7 @@ class SelectorUnidades extends StatelessWidget {
           enOrden(
             2,
             _BotonIcono(
-              etiqueta: 'Aumentar unidades',
+              etiqueta: tr('Aumentar unidades', 'Increase units'),
               icono: Icons.add,
               alPulsar: subir,
               estilo: estiloBoton,

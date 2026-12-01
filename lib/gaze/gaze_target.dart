@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import '../preferencias.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
 import 'gaze_config.dart';
@@ -89,7 +90,13 @@ class _GazeTargetState extends State<GazeTarget> {
     final accion = widget.alActivar;
     if (!mounted || accion == null) return;
     // Se anuncia antes: la acción puede cerrar la pantalla.
-    anunciar(context, 'Activado con la mirada: ${widget.etiqueta}');
+    anunciar(
+      context,
+      tr(
+        'Activado con la mirada: ${widget.etiqueta}',
+        'Activated with gaze: ${widget.etiqueta}',
+      ),
+    );
     accion();
   }
 
@@ -192,11 +199,14 @@ class CapaMirada extends StatelessWidget {
 
   void _reajustar(BuildContext context, Offset posicion) {
     if (mirada.reajustar(posicion)) {
-      mostrarAviso(context, 'Mirada reajustada.');
+      mostrarAviso(context, tr('Mirada reajustada.', 'Gaze readjusted.'));
     } else {
       mostrarAviso(
         context,
-        'No se ha podido reajustar: no se detecta tu mirada.',
+        tr(
+          'No se ha podido reajustar: no se detecta tu mirada.',
+          'Could not readjust: your gaze is not detected.',
+        ),
         tipo: TipoAviso.informacion,
       );
     }
@@ -234,16 +244,22 @@ class CapaMirada extends StatelessWidget {
               if (mirada.activo && mirada.mostrarPuntero && !mirada.calibrando)
                 const _PunteroMirada(),
               if (mirada.activo && mirada.sinFoco)
-                const _AvisoPausa(
-                  texto:
-                      'Mirada en pausa: la página no está activa. Haz clic '
-                      'en ella para seguir.',
+                _AvisoPausa(
+                  texto: tr(
+                    'Mirada en pausa: la página no está activa. Haz clic '
+                        'en ella para seguir.',
+                    'Gaze paused: the page is not active. Click on it to '
+                        'continue.',
+                  ),
                 )
               else if (mirada.activo && mirada.enPausa && !mirada.calibrando)
-                const _AvisoPausa(
-                  texto:
-                      'Pulsaciones en pausa. Cierra los ojos hasta oír el '
-                      'pitido para reanudarlas.',
+                _AvisoPausa(
+                  texto: tr(
+                    'Pulsaciones en pausa. Cierra los ojos hasta oír el '
+                        'pitido para reanudarlas.',
+                    'Presses paused. Close your eyes until you hear the '
+                        'beep to resume them.',
+                  ),
                 ),
             ],
           ),

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../preferencias.dart';
 import 'almacen_local_stub.dart'
     if (dart.library.js_interop) 'almacen_local_web.dart';
 import 'gaze_config.dart';
@@ -97,8 +98,10 @@ class GazeSettings extends ChangeNotifier {
     final s = controlador.dwell.inMilliseconds / 1000;
     final numero = s == s.roundToDouble()
         ? '${s.round()}'
-        : s.toString().replaceAll('.', ',');
-    return s == 1 ? '1 segundo' : '$numero segundos';
+        : tr(s.toString().replaceAll('.', ','), s.toString());
+    return s == 1
+        ? tr('1 segundo', '1 second')
+        : tr('$numero segundos', '$numero seconds');
   }
 
   ModoMirada _modo = ModoMirada.mirar;

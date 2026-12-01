@@ -5,6 +5,7 @@ import '../data/almacen.dart';
 import '../data/datos_ejemplo.dart';
 import '../gaze/gaze_settings.dart';
 import '../gaze/gaze_target.dart';
+import '../preferencias.dart';
 import '../router.dart';
 import '../theme.dart';
 import '../widgets/avisos.dart';
@@ -38,7 +39,10 @@ class _BuscarProductoScreenState extends State<BuscarProductoScreen> {
     if (almacen.linea(widget.idLista, p.id) != null) {
       mostrarAviso(
         context,
-        '«${p.nombre}» ya está en la lista. Puedes cambiar sus unidades.',
+        tr(
+          '«${p.nombre}» ya está en la lista. Puedes cambiar sus unidades.',
+          '“${p.nombre}” is already on the list. You can change its units.',
+        ),
         tipo: TipoAviso.informacion,
       );
     }
@@ -58,19 +62,22 @@ class _BuscarProductoScreenState extends State<BuscarProductoScreen> {
         )
         .toList();
     final n = resultados.length;
+    final enSeccion = _categoria == null
+        ? ''
+        : tr(' en ${_categoria!.nombre}', ' in ${_categoria!.nombre}');
     final textoResultados =
-        '${n == 1 ? '1 resultado' : '$n resultados'}'
-        '${_categoria == null ? '' : ' en ${_categoria!.nombre}'}';
+        '${n == 1 ? tr('1 resultado', '1 result') : tr('$n resultados', '$n results')}'
+        '$enSeccion';
 
     return ListenableBuilder(
       listenable: almacen,
       builder: (context, _) => PantallaBase(
-        titulo: 'Buscar producto',
+        titulo: tr('Buscar producto', 'Search product'),
         botonIzquierdo: BotonAtras(alternativa: Rutas.lista(widget.idLista)),
         contenido: [
           CampoTexto(
-            etiqueta: 'Buscar producto',
-            pista: 'Nombre o marca',
+            etiqueta: tr('Buscar producto', 'Search product'),
+            pista: tr('Nombre o marca', 'Name or brand'),
             iconoPrefijo: Icons.search,
             autofocus: true,
             accionTeclado: TextInputAction.search,
@@ -92,9 +99,15 @@ class _BuscarProductoScreenState extends State<BuscarProductoScreen> {
           if (n == 0)
             Text(
               _consulta.trim().isEmpty
-                  ? 'No hay productos en esta sección.'
-                  : 'No hay productos que coincidan con «$_consulta»'
-                        '${_categoria == null ? '' : ' en ${_categoria!.nombre}'}.',
+                  ? tr(
+                      'No hay productos en esta sección.',
+                      'There are no products in this section.',
+                    )
+                  : tr(
+                      'No hay productos que coincidan con «$_consulta»'
+                          '$enSeccion.',
+                      'No products match “$_consulta”$enSeccion.',
+                    ),
             ),
           for (final p in resultados) _resultado(p),
         ],
@@ -106,7 +119,10 @@ class _BuscarProductoScreenState extends State<BuscarProductoScreen> {
     final linea = almacen.linea(widget.idLista, p.id);
     final enLista = linea == null
         ? ''
-        : '. Ya en tu lista: ${contarUnidades(linea.unidades)}';
+        : tr(
+            '. Ya en tu lista: ${contarUnidades(linea.unidades)}',
+            '. Already on your list: ${contarUnidades(linea.unidades)}',
+          );
     return BotonFila(
       titulo: p.nombre,
       imagen: p.imagen,
@@ -163,7 +179,7 @@ class _Secciones extends StatelessWidget implements ControlDeMirada {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Subtitulo('Secciones'),
+        Subtitulo(tr('Secciones', 'Sections')),
         const SizedBox(height: AppSizes.separacion),
         ListenableBuilder(
           listenable: mirada,
@@ -172,7 +188,7 @@ class _Secciones extends StatelessWidget implements ControlDeMirada {
             runSpacing: mirada.separacionBotones,
             children: [
               _boton(
-                'Todas',
+                tr('Todas', 'All'),
                 Icons.apps,
                 elegida == null,
                 () => alElegir(null),
