@@ -74,6 +74,7 @@ Leyenda del resultado: ✅ como se esperaba · ⚠️ funciona pero con diferenc
 
 | # | Pantalla | Qué pasa | Gravedad | Corregido en |
 |---|---|---|---|---|
+| 1 | Ajustes (y en general, todas) | TalkBack dejaba la voz elegida por el usuario y pasaba a la voz española por defecto. Causa: en Android, Flutter marca cada texto con el idioma de la app y la app solo indicaba «es», sin región, así que TalkBack pedía la voz por defecto de «es» al motor de voz | Media: se entiende, pero cambia la voz a la que está acostumbrado el usuario | La app usa el idioma del sistema con su región (p. ej. es-MX) si coincide con el idioma elegido (`Preferencias.localeConRegion`, `ajustes_test.dart`). **Pendiente de confirmar en el móvil** |
 | | | | | |
 
 ## Conclusión
